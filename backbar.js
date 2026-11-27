@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   backbar.js — 어느 도구에서든 「뒤로 / 목록으로」 한 번에 나갈 수 있게
+   backbar.js — 어느 도구에서든 「← 뒤로 / 🏠 처음으로」 한 번에 나갈 수 있게
 
    붙이는 법 :  <script src="https://hongyul67-cpu.github.io/links/backbar.js"></script>
                 (다른 위젯처럼 한 줄만 넣으면 된다. CSS 도 스스로 넣는다)
@@ -72,12 +72,12 @@
     if (typeof window.BACKBAR_HOME === 'function') {
       var athome = false;
       try { athome = (typeof window.BACKBAR_ATHOME === 'function') ? !!window.BACKBAR_ATHOME() : false; } catch (e) {}
-      if (!athome) return { how: 'home', label: '← 목록으로' };
+      if (!athome) return { how: 'home', label: '🏠 처음으로' };
     }
     /* ② 앞 화면에서 넘어왔다 */
     if (cameFromSomewhere()) return { how: 'back', label: '← 뒤로' };
     /* ③ 하위 페이지 → 그 도구의 첫 화면 */
-    if (!isIndex()) return { how: 'index', label: '← 목록으로' };
+    if (!isIndex()) return { how: 'index', label: '🏠 처음으로' };
     /* ④ 갈 곳 없음 */
     return null;
   }
@@ -95,6 +95,8 @@
        이름은 aria-label 과 title 로 남는다. */
     + '#bb-btn{padding:9px 12px;font-size:0;}'
     + '#bb-btn::before{content:"←";font-size:14px;font-weight:700;}'
+    /* 도구 첫 화면으로 가는 경우는 🏠 — 화면 안 「🏠 처음으로」 단추와 같은 모양 (2026-11 통일) */
+    + '#bb-btn[data-how="home"]::before,#bb-btn[data-how="index"]::before{content:"🏠";font-size:13px;}'
     + '#bb-btn:active{transform:translateY(0);}'
     + '@media print{#bb-btn{display:none!important;}}'
     /* 어두운 화면에서도 읽히게 */
@@ -124,8 +126,9 @@
       document.body.appendChild(b);
     }
     b.textContent = plan.label;
-    b.title = plan.label.replace(/^←\s*/, '');   /* 아이콘만 보이므로 이름은 툴팁으로 */
-    b.setAttribute('aria-label', plan.label.replace(/^←\s*/, ''));
+    b.setAttribute('data-how', plan.how);
+    b.title = plan.label.replace(/^(←|🏠)\s*/, '');   /* 아이콘만 보이므로 이름은 툴팁으로 */
+    b.setAttribute('aria-label', plan.label.replace(/^(←|🏠)\s*/, ''));
     stack(b);
     clearance();
   }
@@ -161,7 +164,7 @@
   /* 폰 폭(600px 이하)에서는 카드가 화면을 꽉 채워, 구석에 떠 있는 공용 단추들이 본문 글자를 덮는다.
      아래로 읽어 내려가는 동안은 단추를 숨기고(눌리지도 않게), 조금이라도 위로 올리거나
      맨 위·맨 아래에 닿으면 곧바로 다시 보인다. 넓은 화면은 아무것도 바뀌지 않는다. */
-  var FLOATS = ['#bb-btn', '.tr-btn', '#rb-btn', '.cm-launch', '#fxSnd', '#rk-badge'];
+  var FLOATS = ['#bb-btn', '.tr-btn', '#rb-btn', '.cm-launch', '#fxSnd', '#rk-badge', '#ck-btn'];
   function autoHide() {
     if (document.getElementById('bb-hide-css')) return;
     var st = document.createElement('style');

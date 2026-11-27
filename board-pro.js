@@ -471,7 +471,7 @@
       '</div>' +
 
       '<div id="bp-menu"><h1></h1><p></p><div id="bp-grid"></div>' +
-        '<button type="button" id="bp-close">← 나가기</button></div>';
+        '<button type="button" id="bp-close">← 뒤로</button></div>';
     while (extra.firstChild) document.body.appendChild(extra.firstChild);
 
     /* 판서 캔버스만 #bp 안(도구바 바로 앞)으로 옮긴다.
