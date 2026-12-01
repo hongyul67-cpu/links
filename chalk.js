@@ -14,6 +14,9 @@
          🟩 빈 칠판 — 화면을 가리고 초록 칠판을 깐다(다시 누르면 원래 화면으로)
          ✕ 닫기    — 판서를 지우고 원래대로
      · 화면을 굴려도(스크롤) 판서가 글자에 붙어 함께 움직인다.
+     · 확대·축소(Ctrl +/−)·창 크기 바꾸기·폰 돌리기로 글자 자리가 바뀌어도 판서가 따라간다.
+       (그은 선 밑의 화면 요소 — 문제 칸·보기 줄 등 — 에 붙여 저장하고, 그 요소가 움직이면 함께 옮긴다)
+       빈 칠판의 판서는 화면 크기에 맞춰 통째로 줄고 늘어난다(모양 그대로).
      · 수업 슬라이드(board-pro.js)가 열려 있으면 단추를 숨긴다 — 슬라이드에는 자체 펜이 있다.
      · 인쇄할 때는 나오지 않는다. Esc = 닫기.
 
@@ -94,7 +97,11 @@
   /* ── 상태 ── */
   var btn, pad, bar, ctx;
   var tool = 'pen', color = COLORS[0][0], board = false;
-  var pageInk = [], boardInk = [];      /* 화면 위 판서(문서 좌표) · 빈 칠판 판서(화면 좌표) */
+  /* 화면 위 판서 — 한 획마다
+       a : 붙은 화면 요소, n : 그 요소 안의 비율 좌표 [u,v] (0~1, 밖이면 범위를 넘는다)
+       붙을 요소가 없으면 a 없이 pts(문서 좌표)
+     빈 칠판 판서 — pts(그린 때의 화면 좌표) + W·H(그린 때의 화면 크기) */
+  var pageInk = [], boardInk = [];
   var cur = null;
 
   function $(s) { return document.querySelector(s); }
@@ -107,28 +114,129 @@
     ctx.setTransform(r, 0, 0, r, 0, 0);
     redraw();
   }
+  /* 한 획을 지금 화면 좌표로 — null 이면 이번엔 그리지 않는다(붙은 요소가 숨어 있음) */
+  function place2(s) {
+    if (board) {                          /* 빈 칠판: 모양 그대로 화면에 맞춰 줄이고 늘림 */
+      var k = Math.min(innerWidth / s.W, innerHeight / s.H);
+      var bx = (innerWidth - s.W * k) / 2, by = (innerHeight - s.H * k) / 2;
+      return { w: s.w * k, p: s.pts.map(function (q) { return { x: bx + q.x * k, y: by + q.y * k }; }) };
+    }
+    if (!s.a) return { w: s.w, p: s.pts.map(function (q) { return { x: q.x - scrollX, y: q.y - scrollY }; }) };
+    var R;
+    if (s.a.isConnected) {
+      var r = s.a.getBoundingClientRect();
+      if (!r.width || !r.height) return null;             /* 다른 화면으로 가서 숨음 → 돌아오면 다시 보임 */
+      R = s.last = { l: r.left + scrollX, t: r.top + scrollY, w: r.width, h: r.height };
+    } else R = s.last;                                    /* 요소가 사라졌으면 마지막 자리에 남긴다 */
+    var l = R.l - scrollX, tp = R.t - scrollY;
+    /* 가로: 'l' 왼쪽 끝에서 px 그대로 · 'r' 오른쪽 끝에서 px 그대로 · 'f' 폭에 비례 (세로도 같은 방식) */
+    return { w: s.w, p: s.n.map(function (q) {
+      return {
+        x: s.mx === 'l' ? l + q[2] : s.mx === 'r' ? l + R.w + q[2] : s.mx === 'c' ? l + R.w / 2 + q[2] : l + q[0] * R.w,
+        y: s.my === 't' ? tp + q[3] : s.my === 'b' ? tp + R.h + q[3] : tp + q[1] * R.h
+      };
+    }) };
+  }
   function redraw() {
     if (!ctx) return;
     ctx.clearRect(0, 0, innerWidth, innerHeight);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    var list = ink(), ox = board ? 0 : scrollX, oy = board ? 0 : scrollY;
+    var list = ink();
     for (var k = 0; k < list.length; k++) {
-      var s = list[k], p = s.pts;
+      var s = list[k];
+      var g = s === cur && !board ? { w: s.w, p: s.pts.map(function (q) { return { x: q.x - scrollX, y: q.y - scrollY }; }) }
+                                 : place2(s);
+      if (!g) continue;
+      var p = g.p;
       ctx.globalAlpha = s.hi ? 0.35 : 1;
       ctx.globalCompositeOperation = s.er ? 'destination-out' : 'source-over';
-      ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = s.w;
+      ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = g.w;
       if (p.length === 1) {               /* 콕 찍은 점 */
-        ctx.beginPath(); ctx.arc(p[0].x - ox, p[0].y - oy, s.w / 2, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(p[0].x, p[0].y, g.w / 2, 0, 7); ctx.fill();
         continue;
       }
-      ctx.beginPath(); ctx.moveTo(p[0].x - ox, p[0].y - oy);
-      for (var j = 1; j < p.length; j++) ctx.lineTo(p[j].x - ox, p[j].y - oy);
+      ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+      for (var j = 1; j < p.length; j++) ctx.lineTo(p[j].x, p[j].y);
       ctx.stroke();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    sig = signature();
   }
   function at(e) {
     return board ? { x: e.clientX, y: e.clientY } : { x: e.clientX + scrollX, y: e.clientY + scrollY };
+  }
+
+  /* ── 획을 화면 요소에 붙이기 ──
+     획을 다 그으면, 획 전체(조금 넉넉히)를 품는 블록 요소 가운데 가장 작은 것에 붙인다
+     (보기 한 줄에 그은 동그라미 → 그 보기 줄). 아무도 못 품으면 획 밑의 가장 큰 틀에. */
+  function mine(el) { return el === pad || el === bar || el === btn || (bar && bar.contains(el)); }
+  function blocky(el) {
+    var d = getComputedStyle(el).display;
+    if (d === 'inline' || d === 'contents' || d === 'none') return false;
+    var r = el.getBoundingClientRect();
+    return r.width >= 40 && r.height >= 16;
+  }
+  function anchor(s) {
+    var p = s.pts.map(function (q) { return { x: q.x - scrollX, y: q.y - scrollY }; });
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    p.forEach(function (q) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+    /* 획 위 몇 군데와 가운데 밑에 있는 요소들을 모아, 획 전체를(조금 넉넉히) 품는 것 중 가장 작은 것 */
+    var B = document.body, H = document.documentElement, pick = null, best = Infinity, top = null, T = 24, seen = [];
+    var samp = [{ x: (x0 + x1) / 2, y: (y0 + y1) / 2 }];
+    for (var i = 0; i < 9; i++) samp.push(p[Math.floor(i * (p.length - 1) / 8)]);
+    samp.forEach(function (q) {
+      var st = document.elementsFromPoint(q.x, q.y) || [];
+      for (var k = 0; k < st.length; k++) {
+        var el = st[k];
+        if (mine(el) || el === B || el === H || seen.indexOf(el) >= 0) continue;
+        seen.push(el);
+        if (!blocky(el)) continue;
+        var r = el.getBoundingClientRect();
+        if (!top || r.width * r.height > top.a) top = { el: el, a: r.width * r.height };
+        if (r.left - T <= x0 && r.top - T <= y0 && r.right + T >= x1 && r.bottom + T >= y1 && r.width * r.height < best) {
+          best = r.width * r.height; pick = el;
+        }
+      }
+    });
+    top = top && top.el;
+    pick = pick || top;
+    if (!pick) return;                    /* 빈 여백 — 문서 좌표 그대로 둔다 */
+    var R = pick.getBoundingClientRect();
+    s.a = pick;
+    s.last = { l: R.left + scrollX, t: R.top + scrollY, w: R.width, h: R.height };
+    /* 획이 상자의 한쪽 절반 안에만 있으면 그쪽 끝에서 잰 거리를 지킨다(글자 크기는 창 폭과 상관없으니
+       밑줄·동그라미 크기가 그대로). 가운데를 가로지르는 획만 상자 폭에 비례해 늘고 준다. */
+    var cx = R.left + R.width / 2, cy = R.top + R.height / 2;
+    var cs = getComputedStyle(pick), al = cs.textAlign;
+    var mid = al === 'center' || (/flex/.test(cs.display) && cs.justifyContent === 'center' && cs.flexDirection.indexOf('column') < 0);
+    if (x1 - x0 > R.width * 0.8) s.mx = 'f';                 /* 상자를 거의 다 덮는 획(동그라미 등) → 폭에 비례 */
+    else if (mid) s.mx = 'c';                                /* 가운데 정렬 글 → 가운데에서 잰 거리 */
+    else if (al === 'right' || al === 'end') s.mx = 'r';
+    else s.mx = x1 <= cx ? 'l' : x0 >= cx ? 'r' : 'f';
+    s.my = y1 <= cy ? 't' : y0 >= cy ? 'b' : 'f';
+    s.n = p.map(function (q) {
+      return [(q.x - R.left) / R.width, (q.y - R.top) / R.height,
+              s.mx === 'r' ? q.x - R.right : s.mx === 'c' ? q.x - cx : q.x - R.left,
+              s.my === 'b' ? q.y - R.bottom : q.y - R.top];
+    });
+  }
+
+  /* 붙은 요소들이 움직였는지 — 확대·창 크기·글자 펼침 등. 바뀌었으면 다시 그린다 */
+  var sig = '';
+  function signature() {
+    var o = [innerWidth, innerHeight, scrollX, scrollY];
+    for (var k = 0; k < pageInk.length; k++) {
+      var a = pageInk[k].a;
+      if (!a) continue;
+      if (!a.isConnected) { o.push('x'); continue; }
+      var r = a.getBoundingClientRect();
+      o.push(Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height));
+    }
+    return o.join(',');
+  }
+  function watch() {
+    if (!document.documentElement.classList.contains('ck-on') || cur) return;
+    if (signature() !== sig) redraw();
   }
 
   /* ── 도구 ── */
@@ -243,6 +351,7 @@
         w: tool === 'er' ? 40 : (tool === 'hi' ? 22 : 4),
         pts: [at(e)]
       };
+      if (board) { cur.W = innerWidth; cur.H = innerHeight; }
       ink().push(cur);
       redraw();
     });
@@ -254,14 +363,24 @@
       redraw();
     });
     ['pointerup', 'pointercancel'].forEach(function (t) {
-      pad.addEventListener(t, function () { cur = null; });
+      pad.addEventListener(t, function () {
+        if (!cur) return;
+        var s = cur; cur = null;
+        if (!board) { try { anchor(s); } catch (x) {} }
+        redraw();
+      });
     });
 
     /* 화면을 굴리면 판서도 글자에 붙어 함께 움직인다 */
-    window.addEventListener('scroll', function () {
+    /* 안쪽 상자(문제 목록 등)를 굴려도 따라가도록 capture 로 듣는다 */
+    document.addEventListener('scroll', function () {
       if (!board && document.documentElement.classList.contains('ck-on')) redraw();
-    }, { passive: true });
+    }, { passive: true, capture: true });
+    /* 확대·축소(Ctrl +/−)도 resize 로 온다 — 화소 밀도까지 다시 맞춘다 */
     window.addEventListener('resize', function () { fit(); place(); });
+    if (window.visualViewport) visualViewport.addEventListener('resize', function () { fit(); });
+    /* 해설이 펼쳐지는 등 글자 자리가 조용히 바뀌는 것도 잡는다 */
+    setInterval(watch, 250);
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && document.documentElement.classList.contains('ck-on')) close();
     });
