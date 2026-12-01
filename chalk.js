@@ -111,6 +111,9 @@
   function fit() {
     var r = window.devicePixelRatio || 1;
     pad.width = Math.round(innerWidth * r); pad.height = Math.round(innerHeight * r);
+    /* 화면에 보이는 크기는 CSS 로 못 박는다 — 안 그러면 캔버스가 화소 수(=화면 × 배율) 크기로 깔려
+       배율 125%·Ctrl 확대에서 판서가 오른쪽 아래로 밀려 보인다 */
+    pad.style.width = innerWidth + 'px'; pad.style.height = innerHeight + 'px';
     ctx.setTransform(r, 0, 0, r, 0, 0);
     redraw();
   }
