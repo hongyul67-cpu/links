@@ -29,10 +29,12 @@
      PrintExam.refresh();   // 교사 잠금을 풀었을 때 등 — 단추를 다시 보이거나 숨긴다
 
      · a 는 0부터(0=①). a 가 배열이면 복수 정답으로 모두 표시한다.
+     · no 를 주면 그 번호를 찍는다(교재 번호가 건너뛰는 도구). 없으면 1, 2, 3…
      · q·o·e 는 도구 화면과 똑같이 HTML 로 넣는다(〈보기〉 상자 .bogi, 수식 .eq/.frac 는 기본 꾸밈이 있다).
 
    고친 이력
      2026-12-02  처음 만듦 (반도체설비보전 마스터에서 시작)
+     2026-12-02  문항별 원본 번호(no) 지원 — 철교안처럼 교재 번호가 건너뛰는 경우
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -124,6 +126,7 @@
   function $(s) { return typeof s === 'string' ? document.querySelector(s) : s; }
   function plain(h) { var d = document.createElement('div'); d.innerHTML = String(h == null ? '' : h); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
   function escT(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function num(it, i) { return it.no != null && it.no !== '' ? escT(it.no) : String(i + 1); }   /* 원본 번호(no)가 있으면 그대로 */
   function answers(it) { return Array.isArray(it.a) ? it.a : [it.a]; }
   function ansText(it) { return answers(it).map(function (k) { return CIRC[k] || (k + 1); }).join(', '); }
 
@@ -245,7 +248,7 @@
       if (o.paper) {
         parts.push('<section class="part">' + head(o, '문제지', false, o.who) + '<div class="cols">' +
           items.map(function (it, i) {
-            return '<div class="it"><div class="n">' + (i + 1) + '.</div><div class="b"><div class="q">' + (it.q || '') + '</div>' +
+            return '<div class="it"><div class="n">' + num(it, i) + '.</div><div class="b"><div class="q">' + (it.q || '') + '</div>' +
               figHTML(src[i], !!it.img) + optsHTML(it, false) + '</div></div>';
           }).join('') + '</div></section>');
       }
@@ -254,7 +257,7 @@
         for (var r = 0; r < items.length; r += per) {
           var th = '', td = '';
           for (var k = r; k < r + per; k++) {
-            th += '<th>' + (k < items.length ? k + 1 : '') + '</th>';
+            th += '<th>' + (k < items.length ? num(items[k], k) : '') + '</th>';
             td += '<td>' + (k < items.length ? ansText(items[k]) : '') + '</td>';
           }
           rows.push('<tr>' + th + '</tr><tr>' + td + '</tr>');
@@ -266,7 +269,7 @@
       if (o.expl) {
         parts.push('<section class="part">' + head(o, '정답·해설', true, false) + '<div class="cols">' +
           items.map(function (it, i) {
-            return '<div class="it"><div class="n">' + (i + 1) + '.</div><div class="b"><div class="q">' + (it.q || '') + '</div>' +
+            return '<div class="it"><div class="n">' + num(it, i) + '.</div><div class="b"><div class="q">' + (it.q || '') + '</div>' +
               figHTML(src[i], !!it.img) + optsHTML(it, true) +
               '<div class="ex"><b class="ans">정답 ' + ansText(it) + '</b>' + (it.e || '') + '</div></div></div>';
           }).join('') + '</div></section>');
