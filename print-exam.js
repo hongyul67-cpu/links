@@ -114,6 +114,10 @@
     '.frac>span:first-child{border-bottom:1.2px solid currentColor}' +
     '.eqn{font-weight:700;color:#000}' +
     'table{border-collapse:collapse}' +
+    /* 문제·보기·해설 속 표(워크시트·조건 표 등) — 도구 화면 꾸밈이 없어도 칸이 보이게 */
+    '.q table,.o table,.ex table{border-collapse:collapse;margin:3px 0;font-size:.9em;display:table}' +
+    '.q td,.q th,.o td,.o th,.ex td,.ex th{border:1px solid #555;padding:1px 6px;text-align:center}' +
+    '.q th,.o th,.ex th{font-weight:700}' +
     '.at{width:100%;table-layout:fixed;font-size:11pt}' +
     '.at th,.at td{border:1px solid #000;text-align:center;padding:4px 2px}' +
     '.at th{background:#e8e8e8;font-size:9.5pt;font-weight:700}' +
