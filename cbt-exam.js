@@ -23,7 +23,11 @@
        onExit:   () => {…},                      // 닫을 때(결과 뒤 「닫기」, 시험 중 「그만두기」)
        onRetry:  () => {…},                      // (선택) 「다시 풀기」를 도구가 하고 싶을 때(새 문제 뽑기 등). 없으면 같은 문제로 다시
        retryText:'새 문제로 다시',                // (선택) 그 단추 글자
-       above:    '.zoomov,.xptoast'              // (선택) 시험 화면 위로 올라와야 할 도구의 띄움 창(그림 확대·XP 알림 등)
+       above:    '.zoomov,.xptoast',             // (선택) 시험 화면 위로 올라와야 할 도구의 띄움 창(그림 확대·XP 알림 등)
+       calc:     true,                           // (선택) 위 띠에 🧮 계산기(실제 시험장처럼). 열려 있으면 숫자 키는 계산기로
+       // 이어 풀기(새로고침해도 시험이 이어지게) — 도구가 저장했다가 다음 start 에 그대로 돌려준다
+       answers:  [null,2,…], endAt: 끝나는 시각(ms), startAt: 시작 시각(ms),
+       onChange: st => {…}                       // 답을 고를 때마다 {answers, endAt, startAt, i}
      });
 
      · a 는 0부터(0=①). 배열이면 복수 정답(그중 하나만 골라도 정답).
@@ -35,6 +39,7 @@
 
    고친 이력
      2026-12-03  처음 만듦 — 실제 시험장 CBT 형식으로 11곳 통일
+                 계산기(calc)·이어 풀기(answers·endAt·onChange)·다시 풀기(onRetry)·띄움 창 올리기(above)
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -160,6 +165,20 @@
     '.cx-fs button{padding:3px 7px}' +
     '.cx-bot .cx-left{display:none}' +
     '}' +
+    /* 계산기 */
+    '.cx-calcb{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:4px 10px;font-size:13px}' +
+    '.cx-calcb.on{background:#fff;color:#24324a;font-weight:800}' +
+    '.cx-calc{position:absolute;right:270px;top:64px;width:232px;background:#fff;border:1px solid #9aa6b5;border-radius:12px;' +
+    'box-shadow:0 10px 30px rgba(0,0,0,.25);padding:10px;z-index:4;touch-action:none}' +
+    '.cx-calc .cx-cd{background:#1b2430;color:#fff;border-radius:8px;padding:8px 10px;text-align:right;font:700 22px/1.2 Consolas,monospace;' +
+    'min-height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:8px}' +
+    '.cx-calc .cx-cp{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}' +
+    '.cx-calc .cx-cp button{padding:9px 0;border:1px solid #cfd6e0;background:#f7f9fc;border-radius:8px;font-size:16px;font-weight:700;color:#1b2430}' +
+    '.cx-calc .cx-cp button.op{background:#e8eef7}' +
+    '.cx-calc .cx-cp button.eq{background:#24324a;color:#fff;border-color:#24324a}' +
+    '.cx-calc .cx-ch2{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;color:#3a4a5e;margin-bottom:6px;cursor:move}' +
+    '.cx-calc .cx-ch2 button{border:0;background:none;font-size:16px;color:#5a6878;padding:0 4px}' +
+    '@media (max-width:820px){.cx-calc{right:8px;top:auto;bottom:66px}}' +
     '@media print{.cx-root{display:none!important}}';
 
   function css() {
@@ -211,6 +230,7 @@
       '<span class="cx-sp"></span>' +
       '<span class="cx-time"><small>남은 시간</small><b>--:--</b></span>' +
       '<span class="cx-fs" title="글자 크기"><button data-fs="1">가</button><button data-fs="2">가</button><button data-fs="3" style="font-size:16px">가</button></span>' +
+      (c.calc ? '<button class="cx-calcb">🧮 계산기</button>' : '') +
       '<button class="cx-quit">그만두기</button></div>' +
       '<div class="cx-main"><div class="cx-q"><div class="cx-qin"></div></div>' +
       '<div class="cx-sheet"><div class="cx-sh-h">답안 표기란 <span></span></div><div class="cx-sh-b"></div></div></div>' +
@@ -235,11 +255,15 @@
     };
     root.querySelector('.cx-submit').onclick = submitAsk;
     root.querySelector('.cx-shbtn').onclick = function () { root.classList.toggle('shOpen'); };
+    if (c.calc) root.querySelector('.cx-calcb').onclick = calcToggle;
+    S.t0 = c.startAt || Date.now();
+    if (S.limit > 0) S.deadline = c.endAt || (S.t0 + S.limit * 1000);
     sheet();
-    go(0);
+    go(Math.min(Math.max(0, c.i | 0), S.items.length - 1));
     S.keys = function (e) {
       if (!S || S.done || document.querySelector('.cx-modal')) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if (S.calc) { var ck = calcKeyOf(e.key); if (ck) { calcKey(ck); e.preventDefault(); } return; }
       var n = '12345'.indexOf(e.key);
       if (n >= 0 && n < (S.items[S.i].o || CIRC).length) { mark(S.i, n); e.preventDefault(); }
       else if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); }
@@ -247,10 +271,8 @@
     };
     document.addEventListener('keydown', S.keys);
     if (S.limit > 0) {
-      S.t0 = Date.now();
       S.timer = setInterval(tick, 500); tick();
     } else {
-      S.t0 = Date.now();
       var t = root.querySelector('.cx-time'); t.innerHTML = '<small>시간 제한</small><b>없음</b>';
     }
   }
@@ -259,7 +281,7 @@
     root.querySelectorAll('.cx-fs button').forEach(function (b) { b.classList.toggle('on', +b.dataset.fs === S.fs); });
   }
   function tick() {
-    var left = S.limit - (Date.now() - S.t0) / 1000;
+    var left = (S.deadline - Date.now()) / 1000;
     var t = root.querySelector('.cx-time'); if (!t) return;
     t.querySelector('b').textContent = mmss(left);
     t.classList.toggle('warn', left <= 300);
@@ -320,11 +342,75 @@
     root.querySelector('.cx-next').disabled = i === S.items.length - 1;
     paintSheet();
     var r = S.rows[i]; if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest' });
+    changed();
   }
   function mark(i, k) {
     S.ans[i] = (S.ans[i] === k) ? null : k;      // 같은 보기를 다시 누르면 지운다
     if (i === S.i) root.querySelectorAll('.cx-qin .cx-c').forEach(function (c, j) { c.classList.toggle('on', S.ans[i] === j); });
     paintSheet();
+    changed();
+  }
+  function changed() {
+    if (S && typeof S.cfg.onChange === 'function') {
+      try { S.cfg.onChange({ answers: S.ans.slice(), endAt: S.deadline || 0, startAt: S.t0, i: S.i }); } catch (e) { console.error(e); }
+    }
+  }
+
+  /* ── 계산기(실제 시험장 CBT 에 있는 것) ── */
+  var CALC_KEYS = ['C', '←', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '−', '1', '2', '3', '+', '0', '.', '±', '='];
+  function calcToggle() {
+    var b = root.querySelector('.cx-calcb'), box = root.querySelector('.cx-calc');
+    if (box) { box.remove(); S.calc = null; b.classList.remove('on'); return; }
+    S.calc = { cur: '0', acc: null, op: null, fresh: true };
+    box = el('div', 'cx-calc', '<div class="cx-ch2"><span>🧮 계산기</span><button title="닫기">✕</button></div>' +
+      '<div class="cx-cd">0</div><div class="cx-cp"></div>');
+    var pad = box.querySelector('.cx-cp');
+    CALC_KEYS.forEach(function (k) {
+      var x = el('button', '+−×÷%'.indexOf(k) >= 0 ? 'op' : (k === '=' ? 'eq' : ''), k);
+      x.onclick = function () { calcKey(k); };
+      pad.appendChild(x);
+    });
+    box.querySelector('.cx-ch2 button').onclick = calcToggle;
+    // 머리줄을 끌어 옮긴다(문제를 가리지 않게)
+    var hd = box.querySelector('.cx-ch2');
+    hd.onpointerdown = function (e) {
+      if (e.target.tagName === 'BUTTON') return;
+      var r = box.getBoundingClientRect(), rr = root.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      hd.setPointerCapture(e.pointerId);
+      hd.onpointermove = function (m) {
+        box.style.left = Math.max(0, Math.min(rr.width - r.width, m.clientX - dx)) + 'px';
+        box.style.top = Math.max(0, Math.min(rr.height - 60, m.clientY - dy)) + 'px';
+        box.style.right = 'auto'; box.style.bottom = 'auto';
+      };
+      hd.onpointerup = function () { hd.onpointermove = null; };
+    };
+    root.appendChild(box); b.classList.add('on');
+  }
+  function calcKeyOf(k) {
+    if (/^[0-9.]$/.test(k)) return k;
+    return { '+': '+', '-': '−', '*': '×', '/': '÷', '%': '%', 'Enter': '=', '=': '=', 'Backspace': '←', 'Escape': 'C', 'Delete': 'C' }[k] || null;
+  }
+  function calcKey(k) {
+    var s = S && S.calc; if (!s) return;
+    var num = function (v) { return parseFloat(v || '0') || 0; };
+    var apply = function () {
+      if (s.op === null || s.acc === null) return num(s.cur);
+      var a = s.acc, b = num(s.cur);
+      return s.op === '+' ? a + b : s.op === '−' ? a - b : s.op === '×' ? a * b : s.op === '÷' ? (b === 0 ? NaN : a / b) : b;
+    };
+    var show = function (r) { return isNaN(r) || !isFinite(r) ? '오류' : String(+r.toPrecision(12)); };
+    if (k === 'C') { S.calc = s = { cur: '0', acc: null, op: null, fresh: true }; }
+    else if (k === '←') { if (!s.fresh) s.cur = s.cur.length > 1 ? s.cur.slice(0, -1) : '0'; }
+    else if (k === '%') { s.cur = show(num(s.cur) / 100); s.fresh = true; }
+    else if (k === '±') { if (s.cur !== '0' && s.cur !== '오류') s.cur = s.cur.charAt(0) === '-' ? s.cur.slice(1) : '-' + s.cur; }
+    else if ('+−×÷'.indexOf(k) >= 0) {
+      if (!(s.fresh && s.op)) { var r = apply(); s.cur = show(r); s.acc = isNaN(r) || !isFinite(r) ? null : r; }
+      s.op = k; s.fresh = true;
+    }
+    else if (k === '=') { var q = apply(); s.cur = show(q); s.acc = null; s.op = null; s.fresh = true; }
+    else if (k === '.') { if (s.fresh || s.cur === '오류') { s.cur = '0.'; s.fresh = false; } else if (s.cur.indexOf('.') < 0) s.cur += '.'; }
+    else { if (s.fresh || s.cur === '0' || s.cur === '오류') { s.cur = k; s.fresh = false; } else if (s.cur.replace(/[-.]/g, '').length < 14) s.cur += k; }
+    var d = root.querySelector('.cx-cd'); if (d) d.textContent = s.cur;
   }
 
   /* ── 확인 창(브라우저 confirm 대신 — 미리보기 창이 멈추는 일을 막는다) ── */
@@ -363,7 +449,7 @@
     var p = S.cfg.pass || { score: 60 }, pass = score >= (p.score == null ? 60 : p.score);
     if (p.subjectMin != null) Object.keys(by).forEach(function (k) { if (by[k].score < p.subjectMin) pass = false; });
     return { answers: S.ans.slice(), correct: correct, total: total, score: score, pass: pass,
-             sec: Math.round((Date.now() - S.t0) / 1000), bySubject: by, items: S.items };
+             sec: Math.round((Math.min(Date.now(), S.deadline || Infinity) - S.t0) / 1000), bySubject: by, items: S.items };
   }
   function finish() {
     if (!S || S.done) return;
@@ -372,6 +458,8 @@
     document.removeEventListener('keydown', S.keys);
     var c = S.cfg, p = c.pass || { score: 60 };
     root.querySelector('.cx-main').remove(); root.querySelector('.cx-bot').remove();
+    var cb = root.querySelector('.cx-calc'); if (cb) cb.remove(); S.calc = null;
+    var cbt = root.querySelector('.cx-calcb'); if (cbt) cbt.remove();
     root.querySelector('.cx-time').innerHTML = '<small>걸린 시간</small><b>' + mmss(r.sec) + '</b>';
     var q = root.querySelector('.cx-quit'); q.textContent = '닫기'; q.onclick = function () { close(); };
     var res = el('div', 'cx-res'), rin = el('div', 'cx-rin'); res.appendChild(rin); root.appendChild(res);
@@ -461,7 +549,7 @@
       var fs = 2; try { fs = +localStorage.getItem('cx_fs') || 2; } catch (e) {}
       S = { cfg: cfg, items: (cfg.items || []).slice(), i: 0, ans: [], fs: fs, done: false,
             limit: cfg.seconds != null ? cfg.seconds : (cfg.minutes == null ? 60 : cfg.minutes) * 60 };
-      S.ans = S.items.map(function () { return null; });
+      S.ans = S.items.map(function (_, i) { var a = cfg.answers && cfg.answers[i]; return a == null ? null : a; });
       build();
     },
     close: function () { close(); },
