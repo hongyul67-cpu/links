@@ -32,7 +32,8 @@
                                                  //        연 문항은 더 고를 수 없고 틀린 것으로 센다(채점 1회). 이어 풀기는 onChange 의 peeked 를 다시 넘긴다
        // 이어 풀기(새로고침해도 시험이 이어지게) — 도구가 저장했다가 다음 start 에 그대로 돌려준다
        answers:  [null,2,…], endAt: 끝나는 시각(ms), startAt: 시작 시각(ms), peeked: [2,5](정답 보기로 연 문항 번호),
-       onChange: st => {…}                       // 답을 고를 때마다 {answers, endAt, startAt, i, peeked}
+       onChange: st => {…},                      // 답을 고를 때마다 {answers, endAt, startAt, i, peeked}
+       weekCode: () => Promise<'12345678'|null>  // (선택) 교사로 열었으면 이번 주 학생 코드 → 결과 화면에 한 줄. 없으면 window.__weekCodeNow 를 씀
      });
 
      · a 는 0부터(0=①). 배열이면 복수 정답(그중 하나만 골라도 정답).
@@ -52,6 +53,7 @@
                  복수정답 모두 고르기(multi)·과목 평균 합격(pass.by)
      2026-12-03  연습 화면(practice) · css 항목이 실제로 들어가게(시험 화면이 떠 있는 동안만 <style id="cx-tool-css">)
                  폰 폭: 문항이 적으면 접힌 답안 표기란이 아래 띠(답안 제출)를 살짝 덮던 것 — 늘 화면 밖까지 내림
+     2026-12-03  결과 화면 「이번 주 학생 코드」 한 줄(교사로 열었을 때만 — cfg.weekCode 또는 window.__weekCodeNow)
      2026-12-03  연습 「정답 보기」(peek) — 신재생 학습 모드의 「정답 확인」을 되살리려고(작업지시-첫화면.md ⑨)
    ══════════════════════════════════════════════════════════════ */
 (function () {
@@ -134,6 +136,8 @@
     '.cx-btn:disabled{opacity:.4;cursor:default}' +
     '.cx-btn.pri{background:#24324a;border-color:#24324a;color:#fff}' +
     '.cx-btn.go{background:#1f6feb;border-color:#1f6feb;color:#fff}' +
+    '.cx-card.cx-week{background:#fff8e6;border:1px solid #f2d48a;border-left:4px solid #e8a400;color:#5c4400;font-size:15px}' +
+    '.cx-week b{font-size:20px;letter-spacing:.06em;color:#24324a}.cx-week span{display:block;font-size:12.5px;color:#7a6420;margin-top:2px}' +
     '.cx-pos{font-weight:800;color:#24324a;font-variant-numeric:tabular-nums}' +
     '.cx-left{font-size:13px;color:#5a6878}' +
     '.cx-shbtn{display:none}' +
@@ -599,6 +603,7 @@
             b.score + (bad ? ' (과락)' : '') + '</td></tr>';
         }).join('') + '</table>' : '')));
     var tool = el('div', 'cx-tool'); rin.appendChild(tool);
+    weekLine(c, tool);
     var acts = el('div', 'cx-card', '');
     acts.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end';
     var again = el('button', 'cx-btn', '↻ ' + esc(c.retryText || '같은 시험 다시 풀기')), shut = el('button', 'cx-btn pri', '닫기');
@@ -626,6 +631,21 @@
       try { var out = c.onFinish(r); if (out && typeof out.then === 'function') out.then(put); else put(out); }
       catch (e) { console.error(e); }
     }
+  }
+  /* 교사로 열었으면 결과 화면에 「이번 주 학생 코드」 한 줄 — 연습·실전 모두.
+     도구가 cfg.weekCode 또는 window.__weekCodeNow 로 「교사면 8자리 코드, 아니면 null」 을 돌려주는 함수를 준다 */
+  function weekLine(c, tool) {
+    var wk = typeof c.weekCode === 'function' ? c.weekCode : window.__weekCodeNow;
+    if (typeof wk !== 'function') return;
+    try {
+      Promise.resolve(wk()).then(function (code) {
+        code = String(code == null ? '' : code).replace(/\s+/g, '');
+        if (!/^\d{8}$/.test(code) || !tool.isConnected) return;
+        var d = el('div', 'cx-card cx-week', '🔑 이번 주 학생 코드 — <b>' + code.slice(0, 4) + ' ' + code.slice(4) + '</b>' +
+          '<span>선생님 암호로 열었을 때만 보여요 · 이번 월요일~다음 월요일</span>');
+        tool.parentNode.insertBefore(d, tool.nextSibling);
+      }).catch(function () {});
+    } catch (e) {}
   }
   function review(box, f) {
     box.innerHTML = '';
