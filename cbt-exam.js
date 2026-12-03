@@ -28,9 +28,11 @@
        calc:     true,                           // (선택) 위 띠에 🧮 계산기(실제 시험장처럼). 열려 있으면 숫자 키는 계산기로
        practice: true,                           // (선택) 연습 화면 — 고르는 순간 한 번만 채점하고 맞음/틀림·해설을 바로 보여 준다.
                                                  //        시간 제한 없음(minutes 를 주면 그대로), 합격 판정 없음(pass 를 주면 그대로), 끝에 같은 결과 화면
+       peek: true,                               // (선택, practice 와 함께) 「정답 보기」 단추(글자를 바꾸려면 peek:'정답 확인') — 고르지 않고 정답·해설을 연다(교실에서 다 같이 푼 뒤).
+                                                 //        연 문항은 더 고를 수 없고 틀린 것으로 센다(채점 1회). 이어 풀기는 onChange 의 peeked 를 다시 넘긴다
        // 이어 풀기(새로고침해도 시험이 이어지게) — 도구가 저장했다가 다음 start 에 그대로 돌려준다
-       answers:  [null,2,…], endAt: 끝나는 시각(ms), startAt: 시작 시각(ms),
-       onChange: st => {…}                       // 답을 고를 때마다 {answers, endAt, startAt, i}
+       answers:  [null,2,…], endAt: 끝나는 시각(ms), startAt: 시작 시각(ms), peeked: [2,5](정답 보기로 연 문항 번호),
+       onChange: st => {…}                       // 답을 고를 때마다 {answers, endAt, startAt, i, peeked}
      });
 
      · a 는 0부터(0=①). 배열이면 복수 정답(그중 하나만 골라도 정답).
@@ -50,6 +52,7 @@
                  복수정답 모두 고르기(multi)·과목 평균 합격(pass.by)
      2026-12-03  연습 화면(practice) · css 항목이 실제로 들어가게(시험 화면이 떠 있는 동안만 <style id="cx-tool-css">)
                  폰 폭: 문항이 적으면 접힌 답안 표기란이 아래 띠(답안 제출)를 살짝 덮던 것 — 늘 화면 밖까지 내림
+     2026-12-03  연습 「정답 보기」(peek) — 신재생 학습 모드의 「정답 확인」을 되살리려고(작업지시-첫화면.md ⑨)
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -108,6 +111,8 @@
     '.cx-qin>.cx-ex{margin-top:10px}' +
     '.cx-pnext{margin-top:14px;display:flex;gap:8px;justify-content:flex-end}' +
     '.cx-pchk{margin-top:12px}' +
+    '.cx-pbar{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}.cx-pbar .cx-pchk{margin-top:0}' +
+    '.cx-fb.pk{background:#fff4e0;color:#8a5300}' +
     '.cx-ch.nums .cx-c{width:auto;flex:1 1 90px;justify-content:center;align-items:center}' +
     '.cx-ch.nums .cx-c .cx-t{display:none}' +
     /* 답안 표기란 */
@@ -288,7 +293,7 @@
     root.querySelector('.cx-prev').onclick = function () { go(S.i - 1); };
     root.querySelector('.cx-next').onclick = function () { go(S.i + 1); };
     root.querySelector('.cx-un').onclick = function () {
-      for (var k = 1; k <= S.items.length; k++) { var j = (S.i + k) % S.items.length; if (S.ans[j] == null) { go(j); return; } }
+      for (var k = 1; k <= S.items.length; k++) { var j = (S.i + k) % S.items.length; if (S.ans[j] == null && !S.chk[j]) { go(j); return; } }
       go(S.i);
     };
     root.querySelector('.cx-submit').onclick = submitAsk;
@@ -352,7 +357,7 @@
       r.classList.toggle('ok', !!ck && isOk(S.items[i], S.ans[i]));
       r.classList.toggle('no', !!ck && !isOk(S.items[i], S.ans[i]));
       r.querySelectorAll('.cx-b').forEach(function (x, k) { x.classList.toggle('on', has(i, k)); });
-      if (S.ans[i] != null) n++;
+      if (S.ans[i] != null || S.chk[i]) n++;
     });
     var left = S.items.length - n;
     root.querySelector('.cx-sh-h span').textContent = n + ' / ' + S.items.length;
@@ -379,7 +384,7 @@
       ch.appendChild(c);
     })(k);
     box.appendChild(ch);
-    if (S.practice) { if (S.chk[i]) pFeedback(i); else if (it.multi) pCheckBtn(i); }
+    if (S.practice) { if (S.chk[i]) pFeedback(i); else { if (it.multi) pCheckBtn(i); pPeekBtn(i); } }
     paintHook(box);
     root.querySelector('.cx-q').scrollTop = 0;
     root.querySelector('.cx-pos').textContent = (i + 1) + ' / ' + S.items.length;
@@ -399,31 +404,49 @@
     if (i === S.i) root.querySelectorAll('.cx-qin .cx-c').forEach(function (c, j) { c.classList.toggle('on', has(i, j)); });
     if (S.practice) {
       if (!S.items[i].multi && S.ans[i] != null) { S.chk[i] = true; if (i === S.i) { pFeedback(i); paintHook(root.querySelector('.cx-qin')); } }
-      else if (i === S.i) pCheckBtn(i);
+      else if (i === S.i) { pCheckBtn(i); pPeekBtn(i); }
     }
     paintSheet();
     changed();
   }
   /* ── 연습(practice): 고른 순간 채점 → 맞음/틀림 · 해설 · 다음 ── */
+  function pBar(box) {
+    var bar = box.querySelector('.cx-pbar');
+    if (!bar) { bar = el('div', 'cx-pbar'); box.appendChild(bar); }
+    return bar;
+  }
+  function pPeekBtn(i) {           // peek: 고르지 않고 정답 보기 → 그 문항은 틀린 것으로 셈
+    if (!S.cfg.peek) return;
+    var box = root.querySelector('.cx-qin');
+    if (box.querySelector('.cx-ppeek')) return;
+    var b = el('button', 'cx-btn cx-ppeek', typeof S.cfg.peek === 'string' ? esc(S.cfg.peek) : '👀 정답 보기'); pBar(box).appendChild(b);
+    b.onclick = function () {
+      if (S.chk[i]) return;
+      S.ans[i] = null; S.peek[i] = true; S.chk[i] = true;
+      box.querySelectorAll('.cx-c').forEach(function (c) { c.classList.remove('on'); });
+      pFeedback(i); paintHook(box); paintSheet(); changed();
+    };
+  }
   function pCheckBtn(i) {
     var box = root.querySelector('.cx-qin'), b = box.querySelector('.cx-pchk');
     if (!b) {
-      b = el('button', 'cx-btn go cx-pchk', '정답 확인'); box.appendChild(b);
+      b = el('button', 'cx-btn go cx-pchk', '정답 확인'); pBar(box).insertBefore(b, pBar(box).firstChild);
       b.onclick = function () { if (S.ans[i] == null) return; S.chk[i] = true; pFeedback(i); paintHook(box); paintSheet(); changed(); };
     }
     b.disabled = S.ans[i] == null;
   }
   function pFeedback(i) {
     var it = S.items[i], box = root.querySelector('.cx-qin'), mine = S.ans[i], ok = isOk(it, mine), an = ansList(it);
-    var pc = box.querySelector('.cx-pchk'); if (pc) pc.remove();
+    var pc = box.querySelector('.cx-pbar'); if (pc) pc.remove();
     box.querySelectorAll('.cx-c').forEach(function (c, k) {
       c.disabled = true;
       c.classList.toggle('ok', an.indexOf(k) >= 0);
       c.classList.toggle('no', an.indexOf(k) < 0 && picked(mine).indexOf(k) >= 0);
     });
     if (box.querySelector('.cx-fb')) return;
-    box.appendChild(el('div', 'cx-fb ' + (ok ? 'ok' : 'no'),
-      ok ? '⭕ 맞았습니다' : '❌ 틀렸습니다 — 정답 ' + an.map(function (k) { return CIRC[k]; }).join(' ')));
+    var ansTxt = an.map(function (k) { return CIRC[k]; }).join(' ');
+    box.appendChild(S.peek[i] ? el('div', 'cx-fb pk', '👀 정답 ' + ansTxt + ' — 고르지 않고 본 문항은 틀린 것으로 셉니다')
+      : el('div', 'cx-fb ' + (ok ? 'ok' : 'no'), ok ? '⭕ 맞았습니다' : '❌ 틀렸습니다 — 정답 ' + ansTxt));
     if (it.e) box.appendChild(el('div', 'cx-ex', '<b>해설</b> ' + it.e));
     var nx = el('div', 'cx-pnext'), last = i >= S.items.length - 1;
     var b = el('button', 'cx-btn ' + (last ? 'pri' : 'go'), last ? '끝내고 결과 보기' : '다음 문제 ▶');
@@ -436,7 +459,8 @@
   }
   function changed() {
     if (S && typeof S.cfg.onChange === 'function') {
-      try { S.cfg.onChange({ answers: S.ans.slice(), endAt: S.deadline || 0, startAt: S.t0, i: S.i }); } catch (e) { console.error(e); }
+      var pk = []; (S.peek || []).forEach(function (v, j) { if (v) pk.push(j); });
+      try { S.cfg.onChange({ answers: S.ans.slice(), endAt: S.deadline || 0, startAt: S.t0, i: S.i, peeked: pk }); } catch (e) { console.error(e); }
     }
   }
 
@@ -514,7 +538,7 @@
     d.querySelector('.cx-ok').onclick = function () { m.remove(); ok(); };
   }
   function submitAsk() {
-    var left = S.ans.filter(function (x) { return x == null; }).length;
+    var left = S.ans.filter(function (x, j) { return x == null && !(S.chk && S.chk[j]); }).length;
     if (S.practice) {
       ask('연습을 끝낼까요?', left ? ('아직 안 푼 문제가 ' + left + '개 있습니다. 안 푼 문제는 틀린 것으로 셉니다.') : '모든 문제를 풀었습니다.', '결과 보기', finish);
       return;
@@ -544,7 +568,8 @@
     var pass = (avg != null ? avg : score) >= (p.score == null ? 60 : p.score);
     if (p.subjectMin != null) ks.forEach(function (k) { if (by[k].score < p.subjectMin) pass = false; });
     return { answers: S.ans.slice(), correct: correct, total: total, score: score, pass: pass, avg: avg,
-             sec: Math.round((Math.min(Date.now(), S.deadline || Infinity) - S.t0) / 1000), bySubject: by, items: S.items };
+             sec: Math.round((Math.min(Date.now(), S.deadline || Infinity) - S.t0) / 1000), bySubject: by, items: S.items,
+             peeked: (S.peek || []).map(function (v, j) { return v ? j : -1; }).filter(function (j) { return j >= 0; }) };
   }
   function finish() {
     if (!S || S.done) return;
@@ -618,7 +643,7 @@
           (isM && !isA ? '<span class="cx-tag" style="color:#c92a2a">✘ 내가 고른 답</span>' : '') + '</li>';
       }
       d.innerHTML = '<div class="cx-rh">' + (i + 1) + '.' + (it.subject ? ' <span class="cx-qsubj">' + esc(it.subject) + '</span>' : '') +
-        ' <span class="cx-mk ' + (ok ? 'ok' : (mine == null ? 'na' : 'no')) + '">' + (ok ? '맞음' : (mine == null ? '안 풂' : '틀림')) + '</span></div>' +
+        ' <span class="cx-mk ' + (ok ? 'ok' : (mine == null ? 'na' : 'no')) + '">' + (ok ? '맞음' : (mine == null ? (S.peek && S.peek[i] ? '정답 봄' : '안 풂') : '틀림')) + '</span></div>' +
         '<div class="cx-qtext" style="font-weight:600">' + (it.q || '') + '</div>';
       if (it.img) { var im = el('img', 'cx-img'); im.alt = '문제 그림'; d.appendChild(im); imgInto(im, it); }
       d.appendChild(el('ul', 'cx-ro', li));
@@ -651,7 +676,8 @@
       S = { cfg: cfg, items: (cfg.items || []).slice(), i: 0, ans: [], fs: fs, done: false, practice: !!cfg.practice,
             limit: cfg.seconds != null ? cfg.seconds : (cfg.minutes == null ? (cfg.practice ? 0 : 60) : cfg.minutes) * 60 };
       S.ans = S.items.map(function (_, i) { var a = cfg.answers && cfg.answers[i]; return a == null ? null : a; });
-      S.chk = S.ans.map(function (a) { return a != null; });   // 연습: 이어 풀기로 받은 답은 이미 채점한 것
+      S.peek = S.ans.map(function (_, i) { return !!(cfg.practice && cfg.peek && (cfg.peeked || []).indexOf(i) >= 0); });
+      S.chk = S.ans.map(function (a, i) { return a != null || S.peek[i]; });   // 연습: 이어 풀기로 받은 답·정답 본 문항은 이미 채점한 것
       build();
     },
     close: function () { close(); },

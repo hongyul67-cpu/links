@@ -50,6 +50,10 @@
 
    고친 이력
      2026-12-03  처음 만듦 — CBT 11곳 첫 화면 통일(작업지시-첫화면.md ⓪)
+     2026-12-03  ⑨ 모자란 점 — ① 폰(폭 560 이하)에서 떠 있는 공용 위젯(뒤로·기록 초기화·소리·판서·계급 배지·평가 기준·수업모드)이
+                 맨 위에서 큰 카드 가장자리를 가리던 것: 첫 화면이 떠 있는 동안은 페이지 맨 아래에 닿았을 때만 보이게
+                 (html.ch-mid), 맨 아래 빈 칸은 위젯 높이만큼 저절로 늘림.  ② html 칸 안의 [hidden] 이 .ch-seg{display:flex}
+                 같은 꾸밈에 지던 것 — 틀 안에서는 hidden 이 늘 이긴다.
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -66,6 +70,7 @@
     '.ch-root{font:15px/1.6 "Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;color:#1b2430;-webkit-text-size-adjust:100%;' +
     'min-height:100vh;background:#eef1f5;text-align:left}' +
     '.ch-root *{box-sizing:border-box}' +
+    '.ch-root [hidden]{display:none!important}' +
     '.ch-root button,.ch-root input,.ch-root select{font:inherit}' +
     '.ch-root a{color:inherit}' +
     '.ch-root h1,.ch-root h2,.ch-root h3,.ch-root p{margin:0;padding:0;border:0;background:none;color:inherit;letter-spacing:0;text-align:left}' +
@@ -197,7 +202,40 @@
     '.ch-item{flex-wrap:wrap}.ch-acts{width:100%;justify-content:stretch}.ch-acts .ch-btn{flex:1}' +
     '.ch-grid{grid-template-columns:1fr 1fr}' +
     '}' +
+    '@media (max-width:560px){' +
+    'html.ch-on.ch-mid #bb-btn,html.ch-on.ch-mid .tr-btn,html.ch-on.ch-mid .cm-launch,html.ch-on.ch-mid #fxSnd,html.ch-on.ch-mid .fx-snd,' +
+    'html.ch-on.ch-mid #rk-badge,html.ch-on.ch-mid #rb-btn,html.ch-on.ch-mid #ck-btn{opacity:0!important;pointer-events:none!important;transition:opacity .15s}' +
+    '}' +
     '@media print{.ch-root{display:none!important}}';
+
+  /* 폰: 떠 있는 공용 위젯은 맨 아래에 닿았을 때만 — 맨 위에서 큰 카드 가장자리를 가리지 않게 */
+  var WIDGETS = '#bb-btn,.tr-btn,.cm-launch,#fxSnd,#rk-badge,#rb-btn,#ck-btn';
+  var narrow = window.matchMedia ? window.matchMedia('(max-width:560px)') : { matches: false };
+  var midBusy = false;
+  function midCheck() {
+    midBusy = false;
+    var h = document.documentElement;
+    if (!root || !h.classList.contains('ch-on') || !narrow.matches) { h.classList.remove('ch-mid'); if (root) padFix(0); return; }
+    var need = padFix();
+    var rest = h.scrollHeight - (window.scrollY + window.innerHeight);
+    h.classList.toggle('ch-mid', rest > 20);
+  }
+  function padFix(force) {          // 맨 아래 빈 칸 = 위젯이 차지하는 높이 + 여유
+    var m = root && root.querySelector('.ch-main'); if (!m) return 0;
+    if (force === 0) { m.style.paddingBottom = ''; return 0; }
+    var top = window.innerHeight;
+    document.querySelectorAll(WIDGETS).forEach(function (w) {
+      var s = getComputedStyle(w); if (s.display === 'none' || s.visibility === 'hidden' || !w.offsetWidth) return;
+      var r = w.getBoundingClientRect(); if (r.top < top) top = r.top;
+    });
+    var need = Math.max(96, Math.round(window.innerHeight - top + 16));
+    m.style.paddingBottom = need + 'px';
+    return need;
+  }
+  function midSoon() { if (!midBusy) { midBusy = true; (window.requestAnimationFrame || setTimeout)(midCheck); } }
+  window.addEventListener('scroll', midSoon, { passive: true });
+  window.addEventListener('resize', midSoon);
+  window.addEventListener('load', function () { midSoon(); setTimeout(midSoon, 800); });
 
   var root = null, CFG = null;
 
@@ -435,12 +473,13 @@
 
     afters.forEach(function (a) { try { a[0](a[1]); } catch (e) { console.error(e); } });
     if (y) window.scrollTo(0, y);
+    midCheck(); setTimeout(midSoon, 600);   // 위젯은 늦게 붙기도 한다
     return root;
   }
 
   function hide() {
     if (root) root.style.display = 'none';
-    document.documentElement.classList.remove('ch-on');
+    document.documentElement.classList.remove('ch-on', 'ch-mid');
   }
 
   window.CBTHome = {
