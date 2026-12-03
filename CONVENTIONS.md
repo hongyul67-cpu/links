@@ -316,3 +316,62 @@ FIG.figure('fdm',{labels:false})  // 문제·게임용 — ans:true 이름표를
 - 수업 슬라이드에서 같은 그림이 뜨는지.
 - 로컬에서 볼 때 브라우저가 옛 `lesson.js` 를 캐시에서 쓰는 일이 있습니다 — 안 바뀐 것 같으면 강력 새로고침.
 - 그림만 한꺼번에 보려면: 작업방 루트를 로컬 서버로 띄우고 `_작업/그림-00-확인/sheet.html?tool=<폴더이름>` 을 엽니다.
+
+---
+
+## 8. CBT 실전 시험 화면 — `links/cbt-exam.js` (2026-12-03~)
+
+CBT 도구 11곳의 **실전 시험 화면과 결과 화면**을 한 모양(실제 시험장 CBT — 왼쪽 문제 · 오른쪽 답안 표기란 · 위 남은 시간)으로 맞춥니다.
+회차 고르기·연습·배우기 화면은 도구마다 그대로 둡니다. 오답노트·계급(RP)·결과 제출도 도구 것을 그대로 씁니다.
+붙인 곳: 전기기능사 · 자동화설비 · 가스기능사 · 스마트공장 · 반도체설비보전 · 신재생에너지 · 3D프린터(past) · 철교안 · 컴활 1·2급 · NCS 문제풀이.
+
+### 붙이는 법
+
+```html
+<script src="https://hongyul67-cpu.github.io/links/cbt-exam.js"></script>
+```
+
+```js
+function startExam(){
+  if (window.CBTExam) return cbtRun();   // 엔진을 못 불러오면 아래 예전 화면 그대로
+  renderQuiz();                          // 예전 화면 — 지우지 않습니다
+}
+```
+
+가장 짧은 예시는 `컴활2급 필기 CBT/app.js` 의 `cbtRun()` 입니다.
+
+### cfg 항목
+
+| 항목 | 무엇 |
+|---|---|
+| `tool`, `title` | 위 띠에 나오는 도구 이름 · 시험 이름 |
+| `items` | `[{ q, o:[보기…], a, e, img, choicesImg, subject, no, multi }]` — `q·o·e` 는 HTML. `a` 는 0부터(0=①), 배열이면 복수 정답 |
+| `minutes` / `seconds` | 제한 시간. **0 이면 시간 제한 없음** |
+| `pass` | `{score, subjectMin, by:'subjectAvg'}` 또는 `false`(합격·불합격 없이 점수만) |
+| `subjects` | 결과 과목 표의 차례 |
+| `img(it)` | 그림 주소를 돌려주는 함수(Promise 도 됨) — 잠긴 그림은 도구가 풀어서 넘깁니다 |
+| `calc: true` | 🧮 계산기 단추(실제 시험장처럼) |
+| `above` | 시험 화면 위로 올릴 도구의 띄움 창 선택자 (`#fig-zoom` 은 늘 포함) |
+| `paint(node)` | 문제·해설을 그린 뒤 부름(잠긴 그림 채우기 등) |
+| `answers, endAt, startAt, i, onChange(st)` | 이어 풀기 — 새로고침해도 시험이 이어지게 |
+| `onFinish(r)` → `{ html, after(el) }` | 채점 뒤. `r = {answers, correct, total, score, pass, avg, sec, bySubject, items}`. `html` 은 결과 화면 「도구 칸」에 들어갑니다 |
+| `onRetry`, `retryText` | 결과 화면 「다시」 단추(새 문제 뽑기 등). 없으면 같은 문제로 다시 |
+| `onExit` | 닫기 · 그만두기 |
+
+### 반드시 지킬 것
+
+- **채점 뒤 기록(오답노트·계급·결과 제출)은 도구가 `onFinish` 에서 합니다.** 엔진은 아무것도 저장하지 않습니다.
+  기록 코드는 함수 하나로 빼서 예전 결과 화면과 같이 씁니다 — 두 군데 복사 금지.
+- **「해당하는 것을 모두 고르는」 문항은 `multi:true`** (+ `a` 를 배열로). `multi` 없이 `a` 만 배열이면 그중 하나만 골라도 정답입니다.
+- **연습 회차(오답 다시 풀기·단원별 등)는 `pass:false`** — 합격·불합격 대신 점수만 보입니다.
+- 결과 제출 창·XP 알림 같은 도구의 띄움 창이 시험 화면 뒤로 숨으면 `above` 에 선택자를 넣습니다.
+- 엔진은 밝은 바탕입니다. 문제 HTML 에 도구 전용 class(조건 상자·표 등)를 썼고 도구 CSS 가 어두운 색이면, 도구 `<style>` 에 `.cx-root .그class{…}` 로 밝은 꾸밈을 따로 넣습니다.
+- `cbt-exam.js` 를 고칠 때 — 11개 도구가 함께 씁니다. 있는 항목의 동작은 바꾸지 않고 새 항목으로 붙인 뒤 머리말 「고친 이력」에 적습니다.
+
+### 검증
+
+- 도구: `python _작업/CBT통일/cbt_tool_test.py <키> [live] [phone]` — 키는 `_작업/CBT통일/cbt_tools.json`.
+  실제 클릭으로 시험 열기 → 답 고르기 → 제출 확인 창 → 결과 도구 칸 → 기록 저장 → 제출 창 → 다시 풀기 → 그만두기까지 봅니다.
+  로컬(8397)에서는 `links/cbt-exam.js` 를 작업 중인 파일로 바꿔 끼우고, 구글 시트로는 아무것도 보내지 않습니다.
+- 엔진: `python _작업/CBT통일/cx_test.py` (넓은 화면 · 시간 끝 · 폰 · 복수정답 · 계산기 · 이어 풀기).
+- 새 도구를 붙이면 `cbt_tools.json` 에 키를 더합니다.
