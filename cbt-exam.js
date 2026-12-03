@@ -24,6 +24,7 @@
        onRetry:  () => {…},                      // (선택) 「다시 풀기」를 도구가 하고 싶을 때(새 문제 뽑기 등). 없으면 같은 문제로 다시
        retryText:'새 문제로 다시',                // (선택) 그 단추 글자
        above:    '.zoomov,.xptoast',             // (선택) 시험 화면 위로 올라와야 할 도구의 띄움 창(그림 확대·XP 알림 등)
+       paint:    node => fillImgs(node),          // (선택) 문제·해설을 그린 뒤 도구가 마저 채울 것(잠긴 그림 data-enc 풀기 등)
        calc:     true,                           // (선택) 위 띠에 🧮 계산기(실제 시험장처럼). 열려 있으면 숫자 키는 계산기로
        // 이어 풀기(새로고침해도 시험이 이어지게) — 도구가 저장했다가 다음 start 에 그대로 돌려준다
        answers:  [null,2,…], endAt: 끝나는 시각(ms), startAt: 시작 시각(ms),
@@ -39,7 +40,7 @@
 
    고친 이력
      2026-12-03  처음 만듦 — 실제 시험장 CBT 형식으로 11곳 통일
-                 계산기(calc)·이어 풀기(answers·endAt·onChange)·다시 풀기(onRetry)·띄움 창 올리기(above)
+                 계산기(calc)·이어 풀기(answers·endAt·onChange)·다시 풀기(onRetry)·띄움 창 올리기(above)·paint
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -336,6 +337,7 @@
       ch.appendChild(c);
     })(k);
     box.appendChild(ch);
+    paintHook(box);
     root.querySelector('.cx-q').scrollTop = 0;
     root.querySelector('.cx-pos').textContent = (i + 1) + ' / ' + S.items.length;
     root.querySelector('.cx-prev').disabled = i === 0;
@@ -530,6 +532,10 @@
       box.appendChild(d);
     });
     if (!shown) box.innerHTML = '<div class="cx-meta" style="padding:10px 0">틀린 문제가 없습니다. 👏</div>';
+    paintHook(box);
+  }
+  function paintHook(node) {
+    if (S && typeof S.cfg.paint === 'function') { try { S.cfg.paint(node); } catch (e) { console.error(e); } }
   }
 
   function close(silent) {
