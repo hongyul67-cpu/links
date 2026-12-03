@@ -26,6 +26,8 @@
        above:    '.zoomov,.xptoast',             // (선택) 시험 화면 위로 올라와야 할 도구의 띄움 창(그림 확대·XP 알림 등)
        paint:    node => fillImgs(node),          // (선택) 문제·해설을 그린 뒤 도구가 마저 채울 것(잠긴 그림 data-enc 풀기 등)
        calc:     true,                           // (선택) 위 띠에 🧮 계산기(실제 시험장처럼). 열려 있으면 숫자 키는 계산기로
+       practice: true,                           // (선택) 연습 화면 — 고르는 순간 한 번만 채점하고 맞음/틀림·해설을 바로 보여 준다.
+                                                 //        시간 제한 없음(minutes 를 주면 그대로), 합격 판정 없음(pass 를 주면 그대로), 끝에 같은 결과 화면
        // 이어 풀기(새로고침해도 시험이 이어지게) — 도구가 저장했다가 다음 start 에 그대로 돌려준다
        answers:  [null,2,…], endAt: 끝나는 시각(ms), startAt: 시작 시각(ms),
        onChange: st => {…}                       // 답을 고를 때마다 {answers, endAt, startAt, i}
@@ -46,6 +48,8 @@
      2026-12-03  처음 만듦 — 실제 시험장 CBT 형식으로 11곳 통일
                  계산기(calc)·이어 풀기(answers·endAt·onChange)·다시 풀기(onRetry)·띄움 창 올리기(above)·paint
                  복수정답 모두 고르기(multi)·과목 평균 합격(pass.by)
+     2026-12-03  연습 화면(practice) · css 항목이 실제로 들어가게(시험 화면이 떠 있는 동안만 <style id="cx-tool-css">)
+                 폰 폭: 문항이 적으면 접힌 답안 표기란이 아래 띠(답안 제출)를 살짝 덮던 것 — 늘 화면 밖까지 내림
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -93,6 +97,17 @@
     '.cx-c.on{border-color:#24324a;background:#eef3fb}' +
     '.cx-c.on .cx-n{background:#24324a;border-color:#24324a;color:#fff}' +
     '.cx-ch.nums{flex-direction:row;flex-wrap:wrap}' +
+    /* 연습(practice) — 고르면 바로 채점 */
+    '.cx-c:disabled{cursor:default}' +
+    '.cx-c.ok,.cx-c.ok:hover{border-color:#2f9e44;background:#e6f6ea}' +
+    '.cx-c.ok .cx-n{background:#2f9e44;border-color:#2f9e44;color:#fff}' +
+    '.cx-c.no,.cx-c.no:hover{border-color:#e03131;background:#ffe8e8}' +
+    '.cx-c.no .cx-n{background:#e03131;border-color:#e03131;color:#fff}' +
+    '.cx-fb{margin-top:14px;padding:9px 12px;border-radius:9px;font-weight:800}' +
+    '.cx-fb.ok{background:#e6f6ea;color:#1e7b34}.cx-fb.no{background:#ffe8e8;color:#c92a2a}' +
+    '.cx-qin>.cx-ex{margin-top:10px}' +
+    '.cx-pnext{margin-top:14px;display:flex;gap:8px;justify-content:flex-end}' +
+    '.cx-pchk{margin-top:12px}' +
     '.cx-ch.nums .cx-c{width:auto;flex:1 1 90px;justify-content:center;align-items:center}' +
     '.cx-ch.nums .cx-c .cx-t{display:none}' +
     /* 답안 표기란 */
@@ -101,6 +116,8 @@
     '.cx-sh-h span{font-size:12px;font-weight:600;color:#5a6878}' +
     '.cx-sh-b{flex:1;overflow:auto;padding:4px 6px 10px}' +
     '.cx-row{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:6px}' +
+    '.cx-row.ok .cx-rn{color:#1e7b34}.cx-row.no .cx-rn{color:#c92a2a}' +
+    '.cx-row.ok{background:#eef8f0}.cx-row.no{background:#fdf0f0}' +
     '.cx-row.cur{background:#dfe7f3}' +
     '.cx-row .cx-rn{width:34px;text-align:right;padding-right:6px;font-size:13px;font-weight:700;color:#3a4a5e;background:none;border:0}' +
     '.cx-row .cx-b{width:26px;height:26px;border-radius:50%;border:1.5px solid #8b98a9;background:#fff;color:#5a6878;font-size:12px;' +
@@ -163,7 +180,7 @@
     /* 좁은 화면 — 답안 표기란은 아래에서 올라오는 판 */
     '@media (max-width:820px){' +
     '.cx-sheet{position:fixed;left:0;right:0;bottom:56px;width:auto;max-height:55vh;z-index:3;border-top:2px solid #24324a;' +
-    'box-shadow:0 -8px 24px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .2s}' +
+    'box-shadow:0 -8px 24px rgba(0,0,0,.18);transform:translateY(calc(100% + 64px));transition:transform .2s}' +
     '.cx-root.shOpen .cx-sheet{transform:none}' +
     '.cx-sh-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-content:start}' +
     '.cx-q{border-right:0;padding:14px 14px 30px}' +
@@ -191,6 +208,10 @@
   function css() {
     if (!document.getElementById('cx-css')) {
       var s = document.createElement('style'); s.id = 'cx-css'; s.textContent = CSS; document.head.appendChild(s);
+    }
+    var tc = document.getElementById('cx-tool-css'); if (tc) tc.remove();
+    if (S && S.cfg.css) {   // 도구가 문제 HTML 에 쓴 class 꾸밈(cfg.css) — 시험 화면이 떠 있는 동안만
+      tc = document.createElement('style'); tc.id = 'cx-tool-css'; tc.textContent = String(S.cfg.css); document.head.appendChild(tc);
     }
     var a = document.getElementById('cx-above'); if (a) a.remove();
     if (S) {   // 그림 확대(fig.js #fig-zoom)와 도구가 알려 준 띄움 창은 시험 화면 위로
@@ -254,7 +275,7 @@
       '<div class="cx-bot"><button class="cx-btn cx-prev">◀ 이전</button><span class="cx-pos"></span>' +
       '<button class="cx-btn cx-next">다음 ▶</button><span class="cx-sp" style="flex:1"></span>' +
       '<span class="cx-left"></span><button class="cx-btn cx-shbtn">답안 표기란</button>' +
-      '<button class="cx-btn cx-un">안 푼 문제</button><button class="cx-btn pri cx-submit">답안 제출</button></div>';
+      '<button class="cx-btn cx-un">안 푼 문제</button><button class="cx-btn pri cx-submit">' + (S.practice ? '끝내고 결과 보기' : '답안 제출') + '</button></div>';
     document.body.appendChild(root);
     S.oldOverflow = document.documentElement.style.overflow; document.documentElement.style.overflow = 'hidden';
     root.querySelectorAll('.cx-fs button').forEach(function (b) {
@@ -262,7 +283,7 @@
     });
     paintFs();
     root.querySelector('.cx-quit').onclick = function () {
-      ask('시험을 그만둘까요?', '지금까지 고른 답은 채점하지 않고 버립니다.', '그만두기', function () { stop(); close(); });
+      ask(S.practice ? '연습을 그만둘까요?' : '시험을 그만둘까요?', '지금까지 고른 답은 채점하지 않고 버립니다.', '그만두기', function () { stop(); close(); });
     };
     root.querySelector('.cx-prev').onclick = function () { go(S.i - 1); };
     root.querySelector('.cx-next').onclick = function () { go(S.i + 1); };
@@ -281,6 +302,7 @@
       if (!S || S.done || document.querySelector('.cx-modal')) return;
       if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       if (S.calc) { var ck = calcKeyOf(e.key); if (ck) { calcKey(ck); e.preventDefault(); } return; }
+      if (S.practice && S.chk[S.i] && e.key === 'Enter') { pNext(); e.preventDefault(); return; }
       var n = '12345'.indexOf(e.key);
       if (n >= 0 && n < (S.items[S.i].o || CIRC).length) { mark(S.i, n); e.preventDefault(); }
       else if (e.key === 'ArrowRight') { go(S.i + 1); e.preventDefault(); }
@@ -290,7 +312,7 @@
     if (S.limit > 0) {
       S.timer = setInterval(tick, 500); tick();
     } else {
-      var t = root.querySelector('.cx-time'); t.innerHTML = '<small>시간 제한</small><b>없음</b>';
+      var t = root.querySelector('.cx-time'); t.innerHTML = S.practice ? '<small>연습</small><b>바로 채점</b>' : '<small>시간 제한</small><b>없음</b>';
     }
   }
   function paintFs() {
@@ -326,6 +348,9 @@
     var n = 0;
     S.rows.forEach(function (r, i) {
       r.classList.toggle('cur', i === S.i);
+      var ck = S.practice && S.chk[i];
+      r.classList.toggle('ok', !!ck && isOk(S.items[i], S.ans[i]));
+      r.classList.toggle('no', !!ck && !isOk(S.items[i], S.ans[i]));
       r.querySelectorAll('.cx-b').forEach(function (x, k) { x.classList.toggle('on', has(i, k)); });
       if (S.ans[i] != null) n++;
     });
@@ -354,6 +379,7 @@
       ch.appendChild(c);
     })(k);
     box.appendChild(ch);
+    if (S.practice) { if (S.chk[i]) pFeedback(i); else if (it.multi) pCheckBtn(i); }
     paintHook(box);
     root.querySelector('.cx-q').scrollTop = 0;
     root.querySelector('.cx-pos').textContent = (i + 1) + ' / ' + S.items.length;
@@ -364,14 +390,49 @@
     changed();
   }
   function mark(i, k) {
+    if (S.practice && S.chk[i]) return;               // 연습: 채점은 한 번만(정답 유출 3원칙)
     if (S.items[i].multi) {                       // 복수정답: 눌러서 넣고 빼기
       var a = picked(S.ans[i]).slice(), p = a.indexOf(k);
       if (p >= 0) a.splice(p, 1); else a.push(k);
       a.sort(); S.ans[i] = a.length ? a : null;
     } else S.ans[i] = (S.ans[i] === k) ? null : k;      // 같은 보기를 다시 누르면 지운다
     if (i === S.i) root.querySelectorAll('.cx-qin .cx-c').forEach(function (c, j) { c.classList.toggle('on', has(i, j)); });
+    if (S.practice) {
+      if (!S.items[i].multi && S.ans[i] != null) { S.chk[i] = true; if (i === S.i) { pFeedback(i); paintHook(root.querySelector('.cx-qin')); } }
+      else if (i === S.i) pCheckBtn(i);
+    }
     paintSheet();
     changed();
+  }
+  /* ── 연습(practice): 고른 순간 채점 → 맞음/틀림 · 해설 · 다음 ── */
+  function pCheckBtn(i) {
+    var box = root.querySelector('.cx-qin'), b = box.querySelector('.cx-pchk');
+    if (!b) {
+      b = el('button', 'cx-btn go cx-pchk', '정답 확인'); box.appendChild(b);
+      b.onclick = function () { if (S.ans[i] == null) return; S.chk[i] = true; pFeedback(i); paintHook(box); paintSheet(); changed(); };
+    }
+    b.disabled = S.ans[i] == null;
+  }
+  function pFeedback(i) {
+    var it = S.items[i], box = root.querySelector('.cx-qin'), mine = S.ans[i], ok = isOk(it, mine), an = ansList(it);
+    var pc = box.querySelector('.cx-pchk'); if (pc) pc.remove();
+    box.querySelectorAll('.cx-c').forEach(function (c, k) {
+      c.disabled = true;
+      c.classList.toggle('ok', an.indexOf(k) >= 0);
+      c.classList.toggle('no', an.indexOf(k) < 0 && picked(mine).indexOf(k) >= 0);
+    });
+    if (box.querySelector('.cx-fb')) return;
+    box.appendChild(el('div', 'cx-fb ' + (ok ? 'ok' : 'no'),
+      ok ? '⭕ 맞았습니다' : '❌ 틀렸습니다 — 정답 ' + an.map(function (k) { return CIRC[k]; }).join(' ')));
+    if (it.e) box.appendChild(el('div', 'cx-ex', '<b>해설</b> ' + it.e));
+    var nx = el('div', 'cx-pnext'), last = i >= S.items.length - 1;
+    var b = el('button', 'cx-btn ' + (last ? 'pri' : 'go'), last ? '끝내고 결과 보기' : '다음 문제 ▶');
+    b.onclick = pNext; nx.appendChild(b); box.appendChild(nx);
+  }
+  function pNext() {
+    for (var k = 1; k < S.items.length; k++) { var j = S.i + k; if (j < S.items.length && !S.chk[j]) { go(j); return; } }
+    for (var k2 = 0; k2 < S.i; k2++) if (!S.chk[k2]) { go(k2); return; }
+    submitAsk();
   }
   function changed() {
     if (S && typeof S.cfg.onChange === 'function') {
@@ -454,6 +515,10 @@
   }
   function submitAsk() {
     var left = S.ans.filter(function (x) { return x == null; }).length;
+    if (S.practice) {
+      ask('연습을 끝낼까요?', left ? ('아직 안 푼 문제가 ' + left + '개 있습니다. 안 푼 문제는 틀린 것으로 셉니다.') : '모든 문제를 풀었습니다.', '결과 보기', finish);
+      return;
+    }
     ask('답안을 제출할까요?', left ? ('아직 안 푼 문제가 ' + left + '개 있습니다. 제출하면 바로 채점합니다.')
       : '모든 문제에 답했습니다. 제출하면 바로 채점합니다.', '제출하고 채점', finish);
   }
@@ -486,7 +551,7 @@
     stop(); S.done = true;
     var r = grade(); S.result = r;
     document.removeEventListener('keydown', S.keys);
-    var c = S.cfg, p = c.pass || { score: 60 }, judge = c.pass !== false;   // pass:false — 합격 판정 없이(오답 복습 등)
+    var c = S.cfg, p = c.pass || { score: 60 }, judge = c.practice ? !!c.pass : c.pass !== false;   // pass:false·연습 — 합격 판정 없이
     root.querySelector('.cx-main').remove(); root.querySelector('.cx-bot').remove();
     var cb = root.querySelector('.cx-calc'); if (cb) cb.remove(); S.calc = null;
     var cbt = root.querySelector('.cx-calcb'); if (cbt) cbt.remove();
@@ -572,6 +637,7 @@
     if (S && S.keys) document.removeEventListener('keydown', S.keys);
     if (root) { root.remove(); root = null; }
     var ab = document.getElementById('cx-above'); if (ab) ab.remove();
+    var tcs = document.getElementById('cx-tool-css'); if (tcs) tcs.remove();
     document.querySelectorAll('.cx-modal').forEach(function (m) { m.remove(); });
     if (S) document.documentElement.style.overflow = S.oldOverflow || '';
     var c = S && S.cfg; S = null;
@@ -582,9 +648,10 @@
     start: function (cfg) {
       if (S) close(true);
       var fs = 2; try { fs = +localStorage.getItem('cx_fs') || 2; } catch (e) {}
-      S = { cfg: cfg, items: (cfg.items || []).slice(), i: 0, ans: [], fs: fs, done: false,
-            limit: cfg.seconds != null ? cfg.seconds : (cfg.minutes == null ? 60 : cfg.minutes) * 60 };
+      S = { cfg: cfg, items: (cfg.items || []).slice(), i: 0, ans: [], fs: fs, done: false, practice: !!cfg.practice,
+            limit: cfg.seconds != null ? cfg.seconds : (cfg.minutes == null ? (cfg.practice ? 0 : 60) : cfg.minutes) * 60 };
       S.ans = S.items.map(function (_, i) { var a = cfg.answers && cfg.answers[i]; return a == null ? null : a; });
+      S.chk = S.ans.map(function (a) { return a != null; });   // 연습: 이어 풀기로 받은 답은 이미 채점한 것
       build();
     },
     close: function () { close(); },

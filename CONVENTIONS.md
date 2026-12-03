@@ -370,8 +370,39 @@ function startExam(){
 
 ### 검증
 
-- 도구: `python _작업/CBT통일/cbt_tool_test.py <키> [live] [phone]` — 키는 `_작업/CBT통일/cbt_tools.json`.
+- 도구: `python _작업/CBT통일/cbt_tool_test.py <키> [live] [phone]` — 키는 `_작업/CBT통일/tools/<키>.json`.
   실제 클릭으로 시험 열기 → 답 고르기 → 제출 확인 창 → 결과 도구 칸 → 기록 저장 → 제출 창 → 다시 풀기 → 그만두기까지 봅니다.
-  로컬(8397)에서는 `links/cbt-exam.js` 를 작업 중인 파일로 바꿔 끼우고, 구글 시트로는 아무것도 보내지 않습니다.
+  로컬(8397)에서는 `links/cbt-exam.js` · `cbt-home.js` 를 작업 중인 파일로 바꿔 끼우고, 구글 시트로는 아무것도 보내지 않습니다.
 - 엔진: `python _작업/CBT통일/cx_test.py` (넓은 화면 · 시간 끝 · 폰 · 복수정답 · 계산기 · 이어 풀기).
-- 새 도구를 붙이면 `cbt_tools.json` 에 키를 더합니다.
+- 새 도구를 붙이면 `_작업/CBT통일/tools/<키>.json` 을 하나 더 만듭니다(예전 `cbt_tools.json` 은 남겨 둔 사본).
+
+### 연습 모드 — `practice: true`
+
+- 고르면 **그 자리에서** 맞음·틀림과 해설이 나옵니다(문항마다 한 번만 채점 — 고른 뒤 바꿀 수 없음).
+  「모두 고르기」(`multi`) 문항은 「정답 확인」 단추를 눌러야 채점합니다.
+- 시간 제한은 기본 없음, 결과는 점수만(합격 판정 없음). 실전 화면은 그대로 — 실전에서는 정답을 보여 주지 않습니다.
+- `css: '…'` — 도구 전용 꾸밈을 시험 화면이 떠 있는 동안만 넣습니다(닫으면 빠짐).
+
+## 8-1. CBT 첫 화면 — `links/cbt-home.js`
+
+시험 화면과 같은 밝은 색(바탕 #eef1f5 · 위 띠 #24324a)으로 **도구 첫 화면** 을 그리는 공용 틀입니다.
+도구는 내용(무엇을 보여 줄지)만 넘기고, 모양·접기·폰 배치는 틀이 맡습니다.
+
+```html
+<script src="https://hongyul67-cpu.github.io/links/cbt-exam.js"></script>
+<script src="https://hongyul67-cpu.github.io/links/cbt-home.js"></script>
+```
+
+```js
+if (window.CBTHome) { 예전첫화면.hidden = true; CBTHome.render({ tool, icon, sub, stats, notice, lock, modes, sections, teacher, foot }); }
+else { /* 예전 첫 화면 그대로 */ }
+```
+
+- **큰 카드 `modes`** — `kind` 로 색이 정해집니다: learn 초록 · practice 파랑 · exam 남색 · review 주황 · game 보라 · teach 청록 · link 회색.
+  순서는 규약 6대로 **배우기 → 연습 → 실전 → 오답**. 빈 오답은 지우지 말고 `disabled`.
+- **칸 `sections`** — `type`: `list`(회차 목록, 연도 접기 `groupFold`) · `grid`(단원 바둑판) · `options`(체크·단추줄·칩) · `html` · `node`. `fold:true` 면 접혀서 시작.
+- **누를 수 있는 것에는 모두 `data-ch="<id>"`** 가 붙습니다 — 시험 스크립트가 이것으로 누릅니다. 회차·단원 id 는 `round:<id>` · `dan:<과목>/<단원>` 처럼 겹치지 않게.
+- 잠금 입력칸·교사용 칸은 `lock` · `teacher` 의 `html` + `after(el)` 로 도구가 직접 채웁니다. 예전 첫 화면의 같은 id 와 겹치면 예전 것의 id 를 바꿔 둡니다.
+- 엔진을 못 불러오면(`window.CBTHome` 없음) 예전 첫 화면이 그대로 떠야 합니다 — **예전 첫 화면을 지우지 않습니다.**
+- 검증: `python _작업/CBT통일/home_test.py <키> [live] [phone]` (`tools/<키>.json` 의 `home_steps` · `home_hide` · `home_cards` · `home_min_modes`),
+  틀 자체는 `python _작업/CBT통일/home_demo_test.py`.
