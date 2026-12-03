@@ -11,7 +11,7 @@
 
    기본으로 지우지 않는 것:
      · rc_endpoint_v1          교사 구글시트 주소 — 지우면 제출이 선생님께 안 갑니다
-     · hub_pw_v1 / hong_pw_v1  잠금 해제 상태 — 지우면 코드를 다시 넣어야 합니다
+     · hub_pw_v1 / hong_pw_v1 / hong_sem_v1  잠금 해제 상태(hong_sem_v1 = 학기 교사 코드) — 지우면 코드를 다시 넣어야 합니다
      둘 다 체크로 직접 켤 수 있고, 켜면 무슨 일이 생기는지 화면에 적혀 있습니다.
 
    API:
@@ -24,7 +24,7 @@
 
   /* 교사 설정 — 기본으로 건드리지 않는다 */
   var TEACHER = ['rc_endpoint_v1'];
-  var UNLOCK = ['hub_pw_v1', 'hong_pw_v1'];
+  var UNLOCK = ['hub_pw_v1', 'hong_pw_v1', 'hong_sem_v1'];
   /* 내 정보(이름·반·번호) — 다음 학생을 위해 기본으로 지운다 */
   var WHOAMI = ['rc_student'];
 
