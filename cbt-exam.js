@@ -32,6 +32,9 @@
      });
 
      · a 는 0부터(0=①). 배열이면 복수 정답(그중 하나만 골라도 정답).
+       multi:true 를 함께 주면 「해당하는 것을 모두 고르는」 문항 — 여러 개를 고르고, 정답 묶음과 똑같아야 정답.
+     · subjects:['과목1',…] — 결과 과목 표의 차례
+     · pass.by:'subjectAvg' — 전체 점수 대신 「과목 점수의 평균」으로 합격을 본다(철도교통안전관리자처럼)
      · q·o·e 는 HTML 로 넣는다(도구 화면과 똑같이).
      · 보기가 그림이면(choicesImg:true 또는 보기 글이 비었으면) 보기 칸에는 번호만 나온다.
      · result = { answers:[골라 둔 보기(0부터)|null…], correct, total, score(100점 환산), pass, sec,
@@ -41,6 +44,7 @@
    고친 이력
      2026-12-03  처음 만듦 — 실제 시험장 CBT 형식으로 11곳 통일
                  계산기(calc)·이어 풀기(answers·endAt·onChange)·다시 풀기(onRetry)·띄움 창 올리기(above)·paint
+                 복수정답 모두 고르기(multi)·과목 평균 합격(pass.by)
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -78,6 +82,7 @@
     '.cx-qtext{font-size:1.08em;font-weight:700;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}' +
     '.cx-img{display:block;max-width:100%;height:auto;margin:12px 0 4px;border:1px solid #d9dee6;border-radius:6px;background:#fff}' +
     '.cx-img.ld{min-height:60px;background:#f3f5f8}' +
+    '.cx-multi{margin-top:10px;font-size:.9em;color:#9a3412;background:#fff4e6;border-radius:8px;padding:6px 10px}' +
     '.cx-ch{margin-top:14px;display:flex;flex-direction:column;gap:8px}' +
     '.cx-c{display:flex;align-items:flex-start;gap:10px;text-align:left;width:100%;background:#fff;color:inherit;' +
     'border:1.5px solid #cfd6e0;border-radius:10px;padding:10px 12px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}' +
@@ -199,6 +204,16 @@
   function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function mmss(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + ('0' + s % 60).slice(-2); }
   function ansList(it) { return Array.isArray(it.a) ? it.a : [it.a]; }
+  function picked(v) { return v == null ? [] : (Array.isArray(v) ? v : [v]); }
+  function isOk(it, v) {
+    if (v == null) return false;
+    if (it.multi) {
+      var a = ansList(it).slice().sort(), m = picked(v).slice().sort();
+      return a.length === m.length && a.every(function (x, i) { return x === m[i]; });
+    }
+    return ansList(it).indexOf(v) >= 0;
+  }
+  function has(i, k) { return picked(S.ans[i]).indexOf(k) >= 0; }
   function plain(h) { var d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ''); }
   function numsOnly(it) {
     if (it.choicesImg) return true;
@@ -310,7 +325,7 @@
     var n = 0;
     S.rows.forEach(function (r, i) {
       r.classList.toggle('cur', i === S.i);
-      r.querySelectorAll('.cx-b').forEach(function (x, k) { x.classList.toggle('on', S.ans[i] === k); });
+      r.querySelectorAll('.cx-b').forEach(function (x, k) { x.classList.toggle('on', has(i, k)); });
       if (S.ans[i] != null) n++;
     });
     var left = S.items.length - n;
@@ -327,11 +342,12 @@
       (it.subject ? '<span class="cx-qsubj">' + esc(it.subject) + '</span>' : '')));
     box.appendChild(el('div', 'cx-qtext', it.q || ''));
     if (it.img) { var im = el('img', 'cx-img'); im.alt = '문제 그림'; box.appendChild(im); imgInto(im, it); }
+    if (it.multi) box.appendChild(el('div', 'cx-multi', '※ 복수정답 문항 — 해당하는 것을 <b>모두</b> 고르세요. 고른 보기를 다시 누르면 지워집니다.'));
     var nums = numsOnly(it);
     var ch = el('div', 'cx-ch' + (nums ? ' nums' : ''));
     var cnt = (it.o && it.o.length) || 4;
     for (var k = 0; k < cnt; k++) (function (k) {
-      var c = el('button', 'cx-c' + (S.ans[i] === k ? ' on' : ''),
+      var c = el('button', 'cx-c' + (has(i, k) ? ' on' : ''),
         '<span class="cx-n">' + (k + 1) + '</span><span class="cx-t">' + (nums ? '' : ((it.o || [])[k] || '')) + '</span>');
       c.onclick = function () { mark(i, k); };
       ch.appendChild(c);
@@ -347,8 +363,12 @@
     changed();
   }
   function mark(i, k) {
-    S.ans[i] = (S.ans[i] === k) ? null : k;      // 같은 보기를 다시 누르면 지운다
-    if (i === S.i) root.querySelectorAll('.cx-qin .cx-c').forEach(function (c, j) { c.classList.toggle('on', S.ans[i] === j); });
+    if (S.items[i].multi) {                       // 복수정답: 눌러서 넣고 빼기
+      var a = picked(S.ans[i]).slice(), p = a.indexOf(k);
+      if (p >= 0) a.splice(p, 1); else a.push(k);
+      a.sort(); S.ans[i] = a.length ? a : null;
+    } else S.ans[i] = (S.ans[i] === k) ? null : k;      // 같은 보기를 다시 누르면 지운다
+    if (i === S.i) root.querySelectorAll('.cx-qin .cx-c').forEach(function (c, j) { c.classList.toggle('on', has(i, j)); });
     paintSheet();
     changed();
   }
@@ -441,16 +461,23 @@
   function grade() {
     var by = {}, correct = 0;
     S.items.forEach(function (it, i) {
-      var ok = S.ans[i] != null && ansList(it).indexOf(S.ans[i]) >= 0;
+      var ok = isOk(it, S.ans[i]);
       if (ok) correct++;
       var sj = it.subject || '';
       if (sj) { by[sj] = by[sj] || { correct: 0, total: 0 }; by[sj].total++; if (ok) by[sj].correct++; }
     });
     Object.keys(by).forEach(function (k) { by[k].score = Math.round(by[k].correct / by[k].total * 100); });
     var total = S.items.length, score = total ? Math.round(correct / total * 100) : 0;
-    var p = S.cfg.pass || { score: 60 }, pass = score >= (p.score == null ? 60 : p.score);
-    if (p.subjectMin != null) Object.keys(by).forEach(function (k) { if (by[k].score < p.subjectMin) pass = false; });
-    return { answers: S.ans.slice(), correct: correct, total: total, score: score, pass: pass,
+    var p = S.cfg.pass || { score: 60 }, ks = Object.keys(by), avg = null, od = S.cfg.subjects || [];
+    if (od.length) {   // 과목 표 차례(문항을 섞어도 과목 차례는 그대로)
+      var by2 = {};
+      od.concat(ks).forEach(function (k) { if (by[k] && !by2[k]) by2[k] = by[k]; });
+      by = by2; ks = Object.keys(by);
+    }
+    if (p.by === 'subjectAvg' && ks.length) avg = Math.round(ks.reduce(function (t, k) { return t + by[k].score; }, 0) / ks.length);
+    var pass = (avg != null ? avg : score) >= (p.score == null ? 60 : p.score);
+    if (p.subjectMin != null) ks.forEach(function (k) { if (by[k].score < p.subjectMin) pass = false; });
+    return { answers: S.ans.slice(), correct: correct, total: total, score: score, pass: pass, avg: avg,
              sec: Math.round((Math.min(Date.now(), S.deadline || Infinity) - S.t0) / 1000), bySubject: by, items: S.items };
   }
   function finish() {
@@ -471,7 +498,8 @@
       '<div class="cx-score"><div class="cx-big">' + r.score + '<small> 점</small></div>' +
       '<div class="cx-pass ' + (r.pass ? 'ok' : 'no') + '">' + (r.pass ? '합격' : '불합격') + '</div>' +
       '<div class="cx-meta">맞힌 문제 <b>' + r.correct + '</b> / ' + r.total + ' · 틀린 문제 ' + (r.total - r.correct - un) +
-      ' · 안 푼 문제 ' + un + '<br>합격 기준: ' + (p.score == null ? 60 : p.score) + '점 이상' +
+      ' · 안 푼 문제 ' + un + (r.avg != null ? ' · <b>과목 평균 ' + r.avg + '점</b>' : '') +
+      '<br>합격 기준: ' + (r.avg != null ? '과목 평균 ' : '') + (p.score == null ? 60 : p.score) + '점 이상' +
       (p.subjectMin != null ? ', 과목마다 ' + p.subjectMin + '점 이상(과락)' : '') + '</div></div>' +
       (subs.length > 1 ? '<table class="cx-tbl"><tr><th>과목</th><th>맞힌 수</th><th>점수</th></tr>' +
         subs.map(function (k) {
@@ -512,13 +540,13 @@
     box.innerHTML = '';
     var r = S.result, shown = 0;
     S.items.forEach(function (it, i) {
-      var mine = r.answers[i], ok = mine != null && ansList(it).indexOf(mine) >= 0;
+      var mine = r.answers[i], ok = isOk(it, mine);
       if (f === 'wrong' && ok) return;
       shown++;
       var d = el('div', 'cx-rv');
       var nums = numsOnly(it), cnt = (it.o && it.o.length) || 4, li = '';
       for (var k = 0; k < cnt; k++) {
-        var isA = ansList(it).indexOf(k) >= 0, isM = mine === k;
+        var isA = ansList(it).indexOf(k) >= 0, isM = picked(mine).indexOf(k) >= 0;
         li += '<li class="' + (isA ? 'ans' : (isM ? 'mine' : '')) + '">' + CIRC[k] + ' ' + (nums ? '' : ((it.o || [])[k] || '')) +
           (isA ? '<span class="cx-tag" style="color:#1e7b34">✔ 정답</span>' : '') +
           (isM && !isA ? '<span class="cx-tag" style="color:#c92a2a">✘ 내가 고른 답</span>' : '') + '</li>';
