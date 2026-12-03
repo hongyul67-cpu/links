@@ -34,6 +34,7 @@
      · a 는 0부터(0=①). 배열이면 복수 정답(그중 하나만 골라도 정답).
        multi:true 를 함께 주면 「해당하는 것을 모두 고르는」 문항 — 여러 개를 고르고, 정답 묶음과 똑같아야 정답.
      · subjects:['과목1',…] — 결과 과목 표의 차례
+     · pass:false — 합격·불합격 판정 없이 점수만(오답 복습 같은 연습 회차)
      · pass.by:'subjectAvg' — 전체 점수 대신 「과목 점수의 평균」으로 합격을 본다(철도교통안전관리자처럼)
      · q·o·e 는 HTML 로 넣는다(도구 화면과 똑같이).
      · 보기가 그림이면(choicesImg:true 또는 보기 글이 비었으면) 보기 칸에는 번호만 나온다.
@@ -485,7 +486,7 @@
     stop(); S.done = true;
     var r = grade(); S.result = r;
     document.removeEventListener('keydown', S.keys);
-    var c = S.cfg, p = c.pass || { score: 60 };
+    var c = S.cfg, p = c.pass || { score: 60 }, judge = c.pass !== false;   // pass:false — 합격 판정 없이(오답 복습 등)
     root.querySelector('.cx-main').remove(); root.querySelector('.cx-bot').remove();
     var cb = root.querySelector('.cx-calc'); if (cb) cb.remove(); S.calc = null;
     var cbt = root.querySelector('.cx-calcb'); if (cbt) cbt.remove();
@@ -496,11 +497,11 @@
     var un = r.answers.filter(function (x) { return x == null; }).length;
     rin.appendChild(el('div', 'cx-card',
       '<div class="cx-score"><div class="cx-big">' + r.score + '<small> 점</small></div>' +
-      '<div class="cx-pass ' + (r.pass ? 'ok' : 'no') + '">' + (r.pass ? '합격' : '불합격') + '</div>' +
+      (judge ? '<div class="cx-pass ' + (r.pass ? 'ok' : 'no') + '">' + (r.pass ? '합격' : '불합격') + '</div>' : '') +
       '<div class="cx-meta">맞힌 문제 <b>' + r.correct + '</b> / ' + r.total + ' · 틀린 문제 ' + (r.total - r.correct - un) +
       ' · 안 푼 문제 ' + un + (r.avg != null ? ' · <b>과목 평균 ' + r.avg + '점</b>' : '') +
-      '<br>합격 기준: ' + (r.avg != null ? '과목 평균 ' : '') + (p.score == null ? 60 : p.score) + '점 이상' +
-      (p.subjectMin != null ? ', 과목마다 ' + p.subjectMin + '점 이상(과락)' : '') + '</div></div>' +
+      (judge ? '<br>합격 기준: ' + (r.avg != null ? '과목 평균 ' : '') + (p.score == null ? 60 : p.score) + '점 이상' +
+        (p.subjectMin != null ? ', 과목마다 ' + p.subjectMin + '점 이상(과락)' : '') : '') + '</div></div>' +
       (subs.length > 1 ? '<table class="cx-tbl"><tr><th>과목</th><th>맞힌 수</th><th>점수</th></tr>' +
         subs.map(function (k) {
           var b = r.bySubject[k], bad = p.subjectMin != null && b.score < p.subjectMin;
