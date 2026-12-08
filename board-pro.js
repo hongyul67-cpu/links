@@ -11,6 +11,11 @@
 
      **도구 쪽에서 이 파일을 고치지 마세요.** 고쳐야 하면 links 저장소에서 고칩니다.
 
+   ▸ 2026-12-08 밝은 칠판 — 흰 바탕 #f6f7fb · 흰 카드 · 통통한 단추(학습도구 페이지와 같은 색).
+     슬라이드 안 그림은 페이지의 CSS 변수(--tx 등)를 그대로 쓰므로, 페이지도 밝아야 맞는다.
+     도구 쪽에 `#bp,#bp-menu,.bp-ov{어두운 변수}` 한 줄을 두지 말 것(옛 어두운 칠판용 — 걷어 냄).
+     판서 펜: 빨강 · 노랑(형광펜용) · 파랑 · 검정.
+
    ▸ 무엇이 붙어 있나
      펜 · 형광펜 · 지우개 · 선택(판서 끄기) · 색 4종 · 되돌리기 · 판서 지우기 ·
      크게 보기 · 타이머 · 번호 뽑기 · 가리개 · 전체화면 · 나가기.
@@ -76,24 +81,24 @@
 
   var CSS = [
     '#bp{position:fixed;inset:0;z-index:99000;display:flex;flex-direction:column;',
-    '  background:#0b0f16;color:#eef3fb;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;',
+    '  background:#f6f7fb;color:#2b2f3a;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;',
     '  line-height:1.5;-webkit-tap-highlight-color:transparent}',
     '#bp[hidden]{display:none!important}',
     '#bp *{box-sizing:border-box}',
     '#bp button{font-family:inherit;cursor:pointer;border:none;color:inherit}',
 
     /* ── 머리 ── */
-    '#bp-head{display:flex;align-items:center;gap:14px;padding:9px 18px;border-bottom:1px solid #2f3b4f;',
-    '  background:#0d131d;flex-shrink:0}',
-    '#bp-u{font-size:clamp(11px,1vw,16px);color:#7cc6ff;font-weight:800}',
+    '#bp-head{display:flex;align-items:center;gap:14px;padding:9px 18px;border-bottom:2px solid #e8ebf2;',
+    '  background:#fff;flex-shrink:0}',
+    '#bp-u{font-size:clamp(11px,1vw,16px);color:#3361e0;font-weight:800}',
     '#bp-t{font-size:clamp(17px,2.1vw,34px);font-weight:900;letter-spacing:-.5px;line-height:1.2}',
-    '#bp-i{font-size:clamp(12px,1.1vw,20px);color:#93a2ba;font-weight:800;white-space:nowrap}',
+    '#bp-i{font-size:clamp(12px,1.1vw,20px);color:#5f667a;font-weight:800;white-space:nowrap}',
 
     /* ── 본문 ── */
     '#bp-body{flex:1;position:relative;overflow-y:auto;overflow-x:hidden;',
     '  padding:min(2vh,18px) min(2.4vw,30px) min(2vh,18px)}',
     '#bp-in{min-height:100%;display:flex;flex-direction:column;gap:min(1.6vh,15px)}',
-    '.bp-fig{background:#0f1a27;border:1px solid #2f3b4f;border-radius:15px;padding:10px 13px;',
+    '.bp-fig{background:#fff;border:2px solid #e8ebf2;border-radius:18px;padding:10px 13px;',
     '  display:flex;align-items:center;justify-content:center;min-height:0;flex:1 1 auto;overflow:auto}',
     /* 그림 높이 — vh 로 못 박는다.
        max-height:100% 는 듣지 않는다: 부모(.bp-fig)가 flex 로 늘었다 줄었다 해서
@@ -105,28 +110,28 @@
     /* 그림을 <div> 로 한 겹 감싸 넘기는 도구가 많다. 그 div 는 flex 항목이라
        가만두면 쭈그러들고, 안의 SVG 가 기본폭 300px 로 나온다(교실 화면에서 손톱만 하다). */
     '.bp-fig > div{width:100%;min-width:0}',
-    '.bp-cap{text-align:center;color:#93a2ba;font-size:clamp(12px,1.1vw,19px);flex-shrink:0}',
+    '.bp-cap{text-align:center;color:#5f667a;font-size:clamp(12px,1.1vw,19px);flex-shrink:0}',
     '.bp-pts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:min(1vh,10px);flex-shrink:0}',
-    '.bp-pts li{font-size:clamp(14px,1.4vw,27px);line-height:1.5;background:#161d29;border:1px solid #2f3b4f;',
-    '  border-left:5px solid #7cc6ff;border-radius:12px;padding:min(1.2vh,12px) 16px}',
-    '.bp-pts b{color:#7cc6ff}',
-    '.bp-ask{background:#1b1509;border:1px solid #574316;border-left:5px solid #ffd166;border-radius:14px;',
-    '  padding:min(1.5vh,16px) 19px;font-size:clamp(16px,1.6vw,31px);line-height:1.45;color:#f8ecc6;',
+    '.bp-pts li{font-size:clamp(14px,1.4vw,27px);line-height:1.5;background:#fff;border:2px solid #e8ebf2;',
+    '  border-left:6px solid #4a7dff;border-radius:14px;padding:min(1.2vh,12px) 16px}',
+    '.bp-pts b{color:#3361e0}',
+    '.bp-ask{background:#fff7e0;border:2px solid #f6dc8f;border-left:6px solid #ffb020;border-radius:16px;',
+    '  padding:min(1.5vh,16px) 19px;font-size:clamp(16px,1.6vw,31px);line-height:1.45;color:#5a4300;',
     '  font-weight:800;flex-shrink:0}',
     '.bp-q{font-size:clamp(17px,1.7vw,33px);font-weight:800;line-height:1.45;flex-shrink:0}',
     '.bp-opts{display:grid;grid-template-columns:1fr 1fr;gap:min(1.3vh,12px);flex-shrink:0}',
-    '.bp-opt{text-align:left;background:#1f2836;border:2px solid #2f3b4f;border-radius:14px;',
+    '.bp-opt{text-align:left;background:#fff;border:2px solid #e8ebf2;border-radius:16px;box-shadow:0 4px 0 #e8ebf2;color:#2b2f3a;',
     '  padding:min(1.6vh,16px) 17px;font-size:clamp(14px,1.35vw,27px);line-height:1.4;min-height:56px;',
     '  display:flex;align-items:center;gap:11px}',
-    '.bp-opt .n{width:1.9em;height:1.9em;flex-shrink:0;border-radius:50%;background:#0f1826;border:1px solid #2f3b4f;',
-    '  display:flex;align-items:center;justify-content:center;font-weight:900;color:#93a2ba;font-size:.9em}',
-    '.bp-opt.ok{background:rgba(55,214,143,.2);border-color:#37d68f;box-shadow:0 0 0 4px rgba(55,214,143,.18)}',
-    '.bp-opt.ok .n{background:#37d68f;color:#04240f;border-color:#37d68f}',
+    '.bp-opt .n{width:1.9em;height:1.9em;flex-shrink:0;border-radius:50%;background:#f3f5fa;border:2px solid #e8ebf2;',
+    '  display:flex;align-items:center;justify-content:center;font-weight:900;color:#5f667a;font-size:.9em}',
+    '.bp-opt.ok{background:#e6f7ec;border-color:#2c9a3f;color:#14532d;box-shadow:0 4px 0 #2c9a3f}',
+    '.bp-opt.ok .n{background:#2c9a3f;color:#fff;border-color:#2c9a3f}',
     '.bp-opt.dim{opacity:.38}',
-    '.bp-exp{background:#0f1a27;border:1px solid #2f3b4f;border-left:5px solid #7cc6ff;border-radius:12px;',
-    '  padding:min(1.4vh,14px) 18px;font-size:clamp(13px,1.2vw,24px);line-height:1.6;color:#cfe0f3;',
+    '.bp-exp{background:#f3f5fa;border:2px solid #e8ebf2;border-left:6px solid #4a7dff;border-radius:14px;',
+    '  padding:min(1.4vh,14px) 18px;font-size:clamp(13px,1.2vw,24px);line-height:1.6;color:#2b2f3a;',
     '  flex-shrink:0;overflow-y:auto;max-height:26vh}',
-    '.bp-exp b{color:#7cc6ff}',
+    '.bp-exp b{color:#3361e0}',
     '.bp-veil{display:none!important}',
     /* 발문·퀴즈까지 열리면 아래가 길어진다 → 그림과 요점을 줄여 한 화면에 담는다
        (수업 중 스크롤은 흐름을 끊으므로 넘치지 않는 것이 중요하다) */
@@ -168,16 +173,16 @@
 
     /* {{답}} 빈칸 — 누르기 전에는 글자가 안 보인다 */
     '.bp-bl{display:inline-block;min-width:3.4em;padding:0 .35em;margin:0 .12em;border-radius:6px;',
-    '  background:#1d3350;border-bottom:2px solid #7fc4ff;color:transparent;cursor:pointer;',
+    '  background:#dfe7ff;border-bottom:2px solid #4a7dff;color:transparent;cursor:pointer;',
     '  font-weight:800;user-select:none}',
-    '.bp-bl:focus{outline:2px solid #7fc4ff;outline-offset:1px}',
-    '.bp-bl.on{background:rgba(127,196,255,.16);color:#9fe0ff;border-bottom-color:#9fe0ff;cursor:default}',
+    '.bp-bl:focus{outline:2px solid #4a7dff;outline-offset:1px}',
+    '.bp-bl.on{background:rgba(74,125,255,.12);color:#1f4fd6;border-bottom-color:#4a7dff;cursor:default}',
 
     /* ── 판서 ── */
     '#bp-pad{position:fixed;inset:0;z-index:99040;touch-action:none}',
     '#bp-pad.off{pointer-events:none}',
-    '#bp-curtain{position:fixed;left:0;right:0;top:0;height:50%;z-index:99050;background:#0b0f16;',
-    '  border-bottom:3px solid #7cc6ff;display:none}',
+    '#bp-curtain{position:fixed;left:0;right:0;top:0;height:50%;z-index:99050;background:#e9edf6;',
+    '  border-bottom:4px solid #4a7dff;display:none}',
     '#bp-curtain.on{display:block}',
 
     /* ── 도구바 : 언제나 한 줄. 넘치면 뒤쪽부터 ⋯ 안으로 ── */
@@ -185,12 +190,12 @@
        요점 속 빈칸이 도구 단추와 포개져 버린다(폭이 좁을수록 심하다).
        층의 마지막 칸으로 두면 본문은 제 상자 안에서만 구르므로 그럴 일이 없다. */
     '#bp-bar{flex:0 0 auto;z-index:99060;display:flex;gap:7px;align-items:center;',
-    '  padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(9,13,20,.96);',
-    '  border-top:1px solid #2f3b4f;flex-wrap:nowrap;overflow:hidden}',
+    '  padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);',
+    '  border-top:2px solid #e8ebf2;flex-wrap:nowrap;overflow:hidden}',
     '#bp-bar[hidden]{display:none!important}',
-    '#bp-bar button{min-height:52px;min-width:52px;border-radius:13px;background:#1f2836;border:1px solid #2f3b4f;',
+    '#bp-bar button{min-height:52px;min-width:52px;border-radius:14px;background:#fff;border:2px solid #e8ebf2;box-shadow:0 3px 0 #e8ebf2;color:#2b2f3a;',
     '  font-size:clamp(13px,1vw,17px);font-weight:800;padding:0 13px;flex-shrink:0}',
-    '#bp-bar button.on{background:linear-gradient(180deg,#3b9bff,#2472c8);border-color:transparent;color:#fff}',
+    '#bp-bar button.on{background:#4a7dff;border-color:#4a7dff;color:#fff;box-shadow:0 3px 0 #3361e0}',
     /* 단추 밑에 붙는 짧은 이름 — 「🗑 이게 뭐예요?」 소리가 나와서 붙였다(2026-09-08).
        그림만 있으면 처음 여는 선생님이 무엇인지 알 수가 없다.
        칸이 좁아지면 어차피 「⋯」 안으로 들어가고, 그 안에서도 이름이 함께 보인다. */
@@ -201,11 +206,11 @@
     '#bp-bar #bp-nav button i{display:none}',
     '#bp-bar button.big{flex:0 0 auto;min-width:96px;max-width:min(46vw,230px);',
     '  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;',
-    '  background:linear-gradient(180deg,#3b9bff,#2472c8);border:0;color:#fff}',
+    '  background:#4a7dff;border:0;color:#fff;box-shadow:0 4px 0 #3361e0}',
     '#bp-bar button:disabled{opacity:.42;filter:grayscale(.6);cursor:default}',
     /* 나가기 — 다른 단추와 색이 달라야 급할 때 눈에 띈다 */
-    '#bp-exit{background:#2a1a1e;border-color:#5e2f38;color:#ffb3bd}',
-    '#bp-exit:hover{background:#3a2329}',
+    '#bp-exit{background:#fff0f2;border-color:#ffc9d0;color:#d6334a;box-shadow:0 3px 0 #ffc9d0}',
+    '#bp-exit:hover{background:#ffe3e7}',
     '#bp-nav{display:flex;gap:7px;align-items:center;flex:0 0 auto;width:max-content}',
     /* width:max-content 를 준 이유 — flex-shrink:0 만으로는 이 칸이 제 내용보다
        좁게 잡히는 일이 있었다. 그러면 안의 [◀][다음][▶] 가 칸 밖으로 삐져나와
@@ -217,27 +222,27 @@
        그 상태에서 bar.scrollWidth 가 진짜 필요한 폭이 된다. */
     '#bp-bar > *{flex-shrink:0}',
     '.bp-sw{width:40px!important;min-width:40px!important;height:40px;min-height:40px!important;',
-    '  border-radius:50%!important;padding:0!important;border:3px solid #0b0f16!important;box-shadow:0 0 0 2px #2f3b4f}',
-    '.bp-sw.on{box-shadow:0 0 0 4px #7cc6ff!important}',
+    '  border-radius:50%!important;padding:0!important;border:3px solid #fff!important;box-shadow:0 0 0 2px #cfd5e2}',
+    '.bp-sw.on{box-shadow:0 0 0 4px #4a7dff!important}',
     '#bp-more{flex:0 0 auto}',
     '#bp-pop{position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:99070;',
-    '  background:#131a26;border:1px solid #2f3b4f;border-radius:16px;padding:10px;display:none;',
-    '  gap:7px;flex-wrap:wrap;max-width:min(420px,92vw);box-shadow:0 14px 40px rgba(0,0,0,.55)}',
+    '  background:#fff;border:2px solid #e8ebf2;border-radius:18px;padding:10px;display:none;',
+    '  gap:7px;flex-wrap:wrap;max-width:min(420px,92vw);box-shadow:0 14px 40px rgba(43,47,58,.18)}',
     '#bp-pop.on{display:flex}',
-    '#bp-pop button{min-height:52px;min-width:52px;border-radius:13px;background:#1f2836;border:1px solid #2f3b4f;',
-    '  font-size:14px;font-weight:800;padding:0 13px;color:#eef3fb;cursor:pointer;font-family:inherit}',
-    '#bp-pop button.on{background:linear-gradient(180deg,#3b9bff,#2472c8);border-color:transparent;color:#fff}',
+    '#bp-pop button{min-height:52px;min-width:52px;border-radius:14px;background:#f3f5fa;border:2px solid #e8ebf2;',
+    '  font-size:14px;font-weight:800;padding:0 13px;color:#2b2f3a;cursor:pointer;font-family:inherit}',
+    '#bp-pop button.on{background:#4a7dff;border-color:#4a7dff;color:#fff}',
 
     /* ── 덮개(타이머·뽑기) ── */
-    '.bp-ov{position:fixed;inset:0;z-index:99080;background:rgba(5,8,13,.94);display:none;',
-    '  flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;color:#eef3fb}',
+    '.bp-ov{position:fixed;inset:0;z-index:99080;background:rgba(246,247,251,.97);display:none;',
+    '  flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;color:#2b2f3a}',
     '.bp-ov.on{display:flex}',
     '#bp-tnum{font-size:min(30vw,260px);font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}',
-    '#bp-pnum{font-size:min(34vw,300px);font-weight:900;line-height:1;color:#ffd166}',
-    '.bp-ov .sub{font-size:clamp(15px,1.8vw,30px);color:#93a2ba;font-weight:800;text-align:center}',
+    '#bp-pnum{font-size:min(34vw,300px);font-weight:900;line-height:1;color:#ff9f1a;text-shadow:0 6px 0 #ffe2b3}',
+    '.bp-ov .sub{font-size:clamp(15px,1.8vw,30px);color:#5f667a;font-weight:800;text-align:center}',
     '.bp-ov .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}',
-    '.bp-ov button{min-height:56px;padding:0 22px;border-radius:14px;background:#1f2836;border:1px solid #2f3b4f;',
-    '  font-size:clamp(13px,1.1vw,20px);font-weight:800;color:#eef3fb;cursor:pointer;font-family:inherit}',
+    '.bp-ov button{min-height:56px;padding:0 22px;border-radius:16px;background:#fff;border:2px solid #e8ebf2;box-shadow:0 4px 0 #e8ebf2;',
+    '  font-size:clamp(13px,1.1vw,20px);font-weight:800;color:#2b2f3a;cursor:pointer;font-family:inherit}',
 
     /* ── 크게 보기 ──
        fitBody() 는 한 장을 한 화면에 담으려고 글자부터 줄인다(compact→tight→tighter).
@@ -246,16 +251,16 @@
        슬라이드 자체는 그대로다 — 닫으면 보던 자리로 돌아온다. */
     '#bp-in .bp-fig{cursor:zoom-in;position:relative}',
     '#bp-in .bp-fig::after{content:"🔍 크게";position:absolute;right:7px;top:6px;',
-    '  font-size:11px;font-weight:800;color:#9fd2ff;background:rgba(9,13,20,.78);',
-    '  border:1px solid #2f3b4f;border-radius:8px;padding:2px 7px;pointer-events:none}',
+    '  font-size:11px;font-weight:800;color:#3361e0;background:rgba(255,255,255,.92);',
+    '  border:1px solid #e8ebf2;border-radius:8px;padding:2px 7px;pointer-events:none}',
     'body.bp-ink #bp-in .bp-fig{cursor:default}',
     'body.bp-ink #bp-in .bp-fig::after{display:none}',
-    '#bp-ovz{align-items:stretch;justify-content:flex-start;gap:0;padding:0;background:rgba(5,8,13,.985)}',
+    '#bp-ovz{align-items:stretch;justify-content:flex-start;gap:0;padding:0;background:rgba(246,247,251,.99)}',
     '#bp-ovz .zhead{display:flex;align-items:center;gap:8px;padding:9px 13px;flex-shrink:0;',
-    '  background:#0d131d;border-bottom:1px solid #2f3b4f}',
+    '  background:#fff;border-bottom:2px solid #e8ebf2}',
     '#bp-ovz .zttl{flex:1;min-width:0;font-size:clamp(13px,1.3vw,23px);font-weight:900;',
     '  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '#bp-ovz .zpct{min-width:62px;text-align:center;font-weight:900;color:#93a2ba;',
+    '#bp-ovz .zpct{min-width:62px;text-align:center;font-weight:900;color:#5f667a;',
     '  font-size:clamp(12px,1vw,16px);font-variant-numeric:tabular-nums}',
     '#bp-ovz button{min-height:48px;min-width:48px;padding:0 14px;font-size:clamp(13px,1vw,17px)}',
     '#bp-ovz button:disabled{opacity:.42;cursor:default}',
@@ -287,21 +292,21 @@
     /* ── 메뉴 ── (#bp-menu·.bp-ov 는 #bp 밖 body 에 붙으므로 글자색을 직접 준다 —
        페이지가 밝은 테마가 되면 body 의 어두운 글자색을 물려받아 안 보였다, 2026-12-08) */
     '#bp-menu{position:fixed;inset:0;z-index:99090;overflow-y:auto;padding:26px 20px 40px;',
-    '  background:radial-gradient(1200px 700px at 60% -10%,#1a2536,#0a0d13 62%);',
-    '  display:none;flex-direction:column;align-items:center;gap:15px;color:#eef3fb}',
+    '  background:radial-gradient(1200px 700px at 60% -10%,#e6edff,#f6f7fb 62%);',
+    '  display:none;flex-direction:column;align-items:center;gap:15px;color:#2b2f3a}',
     '#bp-menu.on{display:flex}',
     '#bp-menu h1{font-size:clamp(21px,2.8vw,44px);font-weight:900;margin:0;letter-spacing:-1px;text-align:center}',
-    '#bp-menu p{color:#93a2ba;font-size:clamp(13px,1.1vw,19px);margin:0;text-align:center;line-height:1.6;max-width:820px}',
+    '#bp-menu p{color:#5f667a;font-size:clamp(13px,1.1vw,19px);margin:0;text-align:center;line-height:1.6;max-width:820px}',
     '#bp-grid{display:flex;gap:13px;flex-wrap:wrap;justify-content:center;margin-top:4px;max-width:1100px}',
-    '.bp-card{width:min(310px,88vw);background:linear-gradient(180deg,#161d29,#1f2836);border:1px solid #2f3b4f;',
-    '  border-radius:18px;padding:17px 19px;text-align:left;color:#eef3fb;font:inherit;cursor:pointer}',
-    '.bp-card:hover{border-color:#7cc6ff}',
+    '.bp-card{width:min(310px,88vw);background:#fff;border:2px solid #e8ebf2;box-shadow:0 5px 0 #e8ebf2;',
+    '  border-radius:22px;padding:17px 19px;text-align:left;color:#2b2f3a;font:inherit;cursor:pointer}',
+    '.bp-card:hover{border-color:#4a7dff;box-shadow:0 5px 0 #4a7dff}',
     '.bp-card.wide{width:min(470px,92vw)}',
     '.bp-card .ic{font-size:34px}',
     '.bp-card .tt{font-size:clamp(15px,1.35vw,22px);font-weight:900;margin-top:7px}',
-    '.bp-card .ds{font-size:clamp(12px,1vw,16px);color:#93a2ba;margin-top:6px;line-height:1.5}',
-    '#bp-close{margin-top:6px;background:#1f2836;border:1px solid #2f3b4f;border-radius:13px;',
-    '  padding:13px 24px;font-size:15px;font-weight:800;color:#eef3fb;cursor:pointer;font-family:inherit}',
+    '.bp-card .ds{font-size:clamp(12px,1vw,16px);color:#5f667a;margin-top:6px;line-height:1.5}',
+    '#bp-close{margin-top:6px;background:#fff;border:2px solid #e8ebf2;border-radius:16px;box-shadow:0 4px 0 #e8ebf2;',
+    '  padding:13px 24px;font-size:15px;font-weight:800;color:#2b2f3a;cursor:pointer;font-family:inherit}',
 
     'body.bp-open{overflow:hidden}',
     /* 열려 있는 동안 본체의 떠 있는 위젯을 가린다.
@@ -362,8 +367,8 @@
         '<button type="button" id="bp-er"   data-a="er"   title="지우개">🧽<i>지우개</i></button>' +
         '<button type="button" class="bp-sw on" data-c="#ff4d4f" style="background:#ff4d4f" title="빨강"></button>' +
         '<button type="button" class="bp-sw"    data-c="#ffd166" style="background:#ffd166" title="노랑"></button>' +
-        '<button type="button" class="bp-sw"    data-c="#4ade80" style="background:#4ade80" title="초록"></button>' +
-        '<button type="button" class="bp-sw"    data-c="#ffffff" style="background:#ffffff" title="흰색"></button>' +
+        '<button type="button" class="bp-sw"    data-c="#2f6bff" style="background:#2f6bff" title="파랑"></button>' +
+        '<button type="button" class="bp-sw"    data-c="#2b2f3a" style="background:#2b2f3a" title="검정"></button>' +
         '<button type="button" data-a="undo" title="되돌리기">↩<i>되돌리기</i></button>' +
         '<button type="button" data-a="clr"  title="판서 지우기 (C)">🗑<i>판서 지움</i></button>' +
         '<button type="button" data-a="timer"   title="타이머">⏱<i>타이머</i></button>' +
@@ -796,7 +801,7 @@
   function tmPaint() {
     var m = Math.floor(tmLeft / 60), s = tmLeft % 60;
     $('bp-tnum').textContent = m + ':' + String(s).padStart(2, '0');
-    $('bp-tnum').style.color = tmLeft <= 10 ? '#ff5f6d' : (tmLeft <= 30 ? '#ffd166' : '#eef3fb');
+    $('bp-tnum').style.color = tmLeft <= 10 ? '#e0405a' : (tmLeft <= 30 ? '#d98a00' : '#2b2f3a');
   }
   function tmSet(min) { tmLeft = min * 60; tmPaint(); tmRun(true); }
   function tmRun(on) {
@@ -918,7 +923,7 @@
       $('bp-u').textContent = ''; $('bp-t').textContent = '빈 칠판'; $('bp-i').textContent = '';
       inn.className = '';
       inn.innerHTML = '<div style="flex:1;display:flex;align-items:center;justify-content:center;' +
-        'color:#26303f;font-size:clamp(17px,1.9vw,32px);font-weight:800">✏️ 펜을 눌러 판서를 시작하세요</div>';
+        'color:#c3cad8;font-size:clamp(17px,1.9vw,32px);font-weight:800">✏️ 펜을 눌러 판서를 시작하세요</div>';
       setBtn('—', true); return;
     }
     var s = deck[i]; if (!s) return;
