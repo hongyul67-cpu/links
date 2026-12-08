@@ -230,7 +230,7 @@
 
     /* ── 덮개(타이머·뽑기) ── */
     '.bp-ov{position:fixed;inset:0;z-index:99080;background:rgba(5,8,13,.94);display:none;',
-    '  flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px}',
+    '  flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;color:#eef3fb}',
     '.bp-ov.on{display:flex}',
     '#bp-tnum{font-size:min(30vw,260px);font-weight:900;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}',
     '#bp-pnum{font-size:min(34vw,300px);font-weight:900;line-height:1;color:#ffd166}',
@@ -284,10 +284,11 @@
     '#bp-zin .bp-exp{font-size:.9em;max-height:none;padding:.6em .8em}',
     '@media (max-width:640px){#bp-zin .bp-opts{grid-template-columns:1fr}}',
 
-    /* ── 메뉴 ── */
+    /* ── 메뉴 ── (#bp-menu·.bp-ov 는 #bp 밖 body 에 붙으므로 글자색을 직접 준다 —
+       페이지가 밝은 테마가 되면 body 의 어두운 글자색을 물려받아 안 보였다, 2026-12-08) */
     '#bp-menu{position:fixed;inset:0;z-index:99090;overflow-y:auto;padding:26px 20px 40px;',
     '  background:radial-gradient(1200px 700px at 60% -10%,#1a2536,#0a0d13 62%);',
-    '  display:none;flex-direction:column;align-items:center;gap:15px}',
+    '  display:none;flex-direction:column;align-items:center;gap:15px;color:#eef3fb}',
     '#bp-menu.on{display:flex}',
     '#bp-menu h1{font-size:clamp(21px,2.8vw,44px);font-weight:900;margin:0;letter-spacing:-1px;text-align:center}',
     '#bp-menu p{color:#93a2ba;font-size:clamp(13px,1.1vw,19px);margin:0;text-align:center;line-height:1.6;max-width:820px}',
