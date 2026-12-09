@@ -18,7 +18,7 @@
 
    ▸ 무엇이 붙어 있나
      펜 · 형광펜 · 지우개 · 선택(판서 끄기) · 색 4종 · 되돌리기 · 판서 지우기 ·
-     크게 보기 · 타이머 · 번호 뽑기 · 가리개 · 전체화면 · 나가기.
+     크게 보기 · 빈칸 다 열기(A) · 타이머 · 번호 뽑기 · 가리개 · 전체화면 · 나가기.
 
    ▸ 크게 보기(🔍 · Z 키 · 그림 누르기)
      한 화면에 담느라 줄어든 글자와 그림을 **줄이기 전 크기로 따로 띄운다.**
@@ -394,6 +394,7 @@
       '</div>' +
       '<div id="bp-tools">' +
         '<button type="button" data-a="zoom" title="크게 보기 (Z)">🔍<i>크게 보기</i></button>' +
+        '<button type="button" data-a="openall" title="이 장 빈칸 다 열기 — 흐린 그림도 걷힘 (A)">👁<i>빈칸 다 열기</i></button>' +
         '<button type="button" id="bp-sel"  data-a="sel"  class="on" title="선택 — 판서 끄기 (Esc)">🖱️<i>선택</i></button>' +
         '<button type="button" id="bp-pen"  data-a="pen"  title="펜 (P)">✏️<i>펜</i></button>' +
         '<button type="button" id="bp-hi"   data-a="hi"   title="형광펜">🖍️<i>형광펜</i></button>' +
@@ -753,6 +754,7 @@
       else if (k === 'p' || k === 'P') { e.preventDefault(); act('pen'); }
       else if (k === 'c' || k === 'C') { e.preventDefault(); act('clr'); }
       else if (k === 'z' || k === 'Z') { e.preventDefault(); act('zoom'); }
+      else if (k === 'a' || k === 'A') { e.preventDefault(); act('openall'); }
       else if (k === 'Escape') {
         setTool('none');
         Array.prototype.forEach.call(document.querySelectorAll('.bp-ov'), function (o) { o.classList.remove('on'); });
@@ -778,6 +780,14 @@
     else if (a === 'timer') { $('bp-ovt').classList.add('on'); tmPaint(); }
     else if (a === 'pick') { $('bp-ovp').classList.add('on'); pkPaint(); }
     else if (a === 'zoom') zoomOpen();
+    else if (a === 'openall') {
+      /* 이 장의 빈칸을 한 번에 연다 — 도구가 「빈칸을 다 열면 그림이 보여요」로 흐리게 둔 그림·캡션·퀴즈도
+         CSS(#bp-in:has(.bp-bl:not(.on)))가 저절로 걷는다. 크게 보기 창이 열려 있으면 그 복사본도 같이. */
+      ['bp-in', 'bp-zin'].forEach(function (id) {
+        var box = $(id); if (!box) return;
+        Array.prototype.forEach.call(box.querySelectorAll('.bp-bl:not(.on)'), function (b) { b.classList.add('on'); });
+      });
+    }
     else if (a === 'curtain') {
       var c = $('bp-curtain'); c.classList.toggle('on');
       $('bp-cur').classList.toggle('on', c.classList.contains('on'));
