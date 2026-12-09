@@ -194,7 +194,8 @@
     out += arrow(ax, ay, bx, by, { c: c, w: 1, head: 9, both: true });
     if (txt != null && txt !== '') {
       var mx = (ax + bx) / 2 + nx * 11, my = (ay + by) / 2 + ny * 11, deg = ang * 180 / Math.PI;
-      if (deg > 90 || deg <= -90) deg += 180;
+      /* 글자 기울기를 -90°~90° 미만으로: 세로 치수는 -90°(아래→위) — KS·ISO 처럼 도면 오른쪽에서 읽힌다 */
+      deg = ((deg + 90) % 180 + 180) % 180 - 90;
       out += '<g transform="rotate(' + n(deg) + ' ' + n(mx) + ' ' + n(my) + ')">' +
         t(mx, my, txt, { size: o.size || 15, c: c, a: 'm', ans: o.ans }) + '</g>';
     }
