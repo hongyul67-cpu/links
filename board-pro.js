@@ -75,6 +75,17 @@
      도구바는 **한 줄**이다. 폭이 모자라면 #bp-tools 의 뒤쪽 버튼부터 「⋯」 안으로 들어간다.
      왼쪽 #bp-nav([✕ 나가기][◀][다음][▶])는 접히지 않는다 — 폭 390 에서도 나갈 길이 남는다.
      본체 페이지의 떠 있는 위젯(뒤로·기록초기화·계급배지·평가 기준)은 열려 있는 동안 가려 둔다.
+
+   ▸ 🖨️ 인쇄 (2026-12-09) — 도구바(좁으면 ⋯ 안)와 단원 고르기 화면에 단추가 있다.
+     범위(지금 장 · 단원 하나 · 전체 이어서) × 종류(학생용 활동지 · 교사용) × 한 쪽에 2장/1장.
+     브라우저 인쇄 창을 연다 — 대상을 「PDF로 저장」으로 고르면 PDF 가 된다(print-exam.js 와 같은 방식).
+       학생용 : {{빈칸}} 은 글자 없이 밑줄 칸만. 퀴즈는 문제·보기만, 정답·해설(anse)은 뺀다.
+                그림 속 답 이름표(fig.js labels:false)는 화면처럼 ? 로 가린 채 둔다.
+                그 장의 빈칸 답이 그림 글자·캡션에 그대로 있으면 그 글자를 ? 로 바꾼다(정답 유출 3원칙).
+       교사용 : 빈칸에 답을 채우고, 그림 이름표도 보이고, 퀴즈 정답 표시와 해설까지 넣는다.
+     교사용도 누구나 고를 수 있다(2026-12-09 사용자 결정) — 슬라이드 화면에서도 누르면 보이는 답이라서.
+     인쇄물은 도구 페이지의 <style> 을 그대로 가져가므로 그림 색(CSS 변수)·도구 전용 꾸밈이 같다.
+     본문 #bp-in 의 꾸밈(vh 크기)은 가져가지 않는다 — 종이에서는 mm 로 따로 잡는다.
    ══════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';
@@ -305,8 +316,30 @@
     '.bp-card .ic{font-size:34px}',
     '.bp-card .tt{font-size:clamp(15px,1.35vw,22px);font-weight:900;margin-top:7px}',
     '.bp-card .ds{font-size:clamp(12px,1vw,16px);color:#5f667a;margin-top:6px;line-height:1.5}',
-    '#bp-close{margin-top:6px;background:#fff;border:2px solid #e8ebf2;border-radius:16px;box-shadow:0 4px 0 #e8ebf2;',
+    '#bp-close,#bp-mprint{margin-top:6px;background:#fff;border:2px solid #e8ebf2;border-radius:16px;box-shadow:0 4px 0 #e8ebf2;',
     '  padding:13px 24px;font-size:15px;font-weight:800;color:#2b2f3a;cursor:pointer;font-family:inherit}',
+    '#bp-mrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}',
+    '#bp-mprint[hidden]{display:none}',
+
+    /* ── 🖨️ 인쇄 고르기 창 ── (#bp 밖 body 에 붙으므로 글자색을 직접 준다) */
+    '#bp-pd{position:fixed;inset:0;z-index:99100;background:rgba(43,47,58,.45);display:flex;',
+    '  align-items:center;justify-content:center;padding:14px;color:#2b2f3a;',
+    '  font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif}',
+    '#bp-pd .dlg{background:#fff;border-radius:18px;max-width:480px;width:100%;max-height:92vh;overflow:auto;',
+    '  padding:18px 20px 14px;font-size:14px;line-height:1.55;box-shadow:0 14px 44px rgba(43,47,58,.3)}',
+    '#bp-pd h3{margin:0 0 10px;font-size:18px;font-weight:900}',
+    '#bp-pd .k{font-weight:800;margin:12px 0 4px;font-size:13px;color:#3a4a5e}',
+    '#bp-pd label{display:flex;align-items:flex-start;gap:8px;margin:5px 0;cursor:pointer}',
+    '#bp-pd label input{margin-top:4px;flex-shrink:0}',
+    '#bp-pd label small{display:block;color:#5f667a;font-size:12px}',
+    '#bp-pd select{width:100%;padding:9px;border-radius:10px;border:2px solid #e8ebf2;font:inherit;background:#fff;color:#2b2f3a}',
+    '#bp-pd .note{font-size:12.5px;color:#5f667a;background:#f3f5fa;border:0;border-radius:10px;padding:8px 11px;margin:12px 0 0;box-shadow:none}',
+    '#bp-pd .msg{font-size:12.5px;color:#d6334a;min-height:1em;margin-top:6px}',
+    '#bp-pd .row{display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0;padding:0;background:none;border:0;box-shadow:none}',
+    '#bp-pd .row button{min-height:46px;padding:0 16px;border-radius:12px;border:2px solid #e8ebf2;background:#fff;',
+    '  color:#2b2f3a;font:inherit;font-weight:800;cursor:pointer}',
+    '#bp-pd .row button.go{background:#4a7dff;border-color:#4a7dff;color:#fff}',
+    '#bp-pd .row button:disabled{opacity:.5;cursor:default}',
 
     'body.bp-open{overflow:hidden}',
     /* 열려 있는 동안 본체의 떠 있는 위젯을 가린다.
@@ -375,6 +408,7 @@
         '<button type="button" data-a="pick"    title="번호 뽑기">🎲<i>번호 뽑기</i></button>' +
         '<button type="button" id="bp-cur" data-a="curtain" title="가리개">🪟<i>가리개</i></button>' +
         '<button type="button" data-a="full"    title="전체화면 (F)">⛶<i>전체화면</i></button>' +
+        '<button type="button" data-a="print"   title="인쇄 · PDF (학생용 활동지 / 교사용)">🖨️<i>인쇄</i></button>' +
         '<button type="button" data-a="home"    title="처음으로">🏠<i>처음으로</i></button>' +
       '</div>' +
       '<button type="button" id="bp-more" data-a="more" title="더보기" hidden>⋯</button>' +
@@ -383,7 +417,7 @@
   /* ═════════ 상태 ═════════ */
   var opts = null, root = null, pad = null, ctx = null;
   var strokes = [], curStroke = null, tool = 'none', color = '#ff4d4f';
-  var mode = 'lesson', deck = [], i = 0, step = 0;
+  var mode = 'lesson', deck = [], i = 0, step = 0, curK = -1;   /* curK = 지금 연 메뉴 칸 번호 */
   /* 슬라이드마다 판서를 따로 담아 둔다.
      다음 장으로 넘기면 화면은 깨끗해지고, 그 장으로 돌아오면 쓴 것이 다시 나온다.
      지워 버리면 앞 장을 다시 설명할 때 판서를 처음부터 해야 해서 이렇게 한다.
@@ -477,7 +511,8 @@
       '</div>' +
 
       '<div id="bp-menu"><h1></h1><p></p><div id="bp-grid"></div>' +
-        '<button type="button" id="bp-close">← 뒤로</button></div>';
+        '<div id="bp-mrow"><button type="button" id="bp-close">← 뒤로</button>' +
+        '<button type="button" id="bp-mprint" hidden title="학생용 활동지 / 교사용을 인쇄하거나 PDF 로 저장">🖨️ 슬라이드 인쇄</button></div></div>';
     while (extra.firstChild) document.body.appendChild(extra.firstChild);
 
     /* 판서 캔버스만 #bp 안(도구바 바로 앞)으로 옮긴다.
@@ -670,6 +705,7 @@
       if (c) start(+c.dataset.k);
     });
     $('bp-close').addEventListener('click', close);
+    $('bp-mprint').addEventListener('click', printOpen);
 
     /* 덮개 */
     Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) {
@@ -694,6 +730,7 @@
 
     document.addEventListener('keydown', function (e) {
       if (!root || root.hidden) return;
+      if ($('bp-pd')) return;                 /* 인쇄 창이 떠 있으면 그 창이 키를 받는다 */
       if ($('bp-menu').classList.contains('on')) {
         if (e.key === 'Escape') close();
         return;
@@ -750,6 +787,7 @@
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
     }
     else if (a === 'home') menu();
+    else if (a === 'print') { $('bp-pop').classList.remove('on'); setTool('none'); printOpen(); }
     else if (a === 'more') $('bp-pop').classList.toggle('on');
   }
 
@@ -859,6 +897,7 @@
     var run = m.run || {};
     mode = run.kind || 'lesson';
     deck = run.deck || [];
+    curK = k;
     i = 0; step = 0;
     inkBySlide = {}; strokes = [];
     $('bp-menu').classList.remove('on');
@@ -1045,6 +1084,357 @@
     render();
   }
 
+  /* ═════════ 🖨️ 인쇄 (2026-12-09) ═════════
+     파일 머리 「▸ 🖨️ 인쇄」 참고. 화면 밖 iframe 에 종이용 문서를 써 넣고 그 창의 print() 를 부른다.
+     (print-exam.js 와 같은 길 — display:none 인 iframe 은 크롬이 안 그려 빈 종이가 나온다) */
+  var PCIRC = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+  var MM = 96 / 25.4;                                   /* 1mm = 3.78px (CSS) */
+
+  function plainOf(h) {
+    var d = document.createElement('div'); d.innerHTML = String(h == null ? '' : h);
+    return (d.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  /* 인쇄할 수 있는 메뉴 칸 — 슬라이드(lesson)·문제(quiz) 덱이 있는 것만. 빈 칠판은 뺀다 */
+  function printDecks() {
+    var out = [];
+    ((opts && opts.menu) || []).forEach(function (m, k) {
+      var r = m && m.run;
+      if (r && (!r.kind || r.kind === 'lesson' || r.kind === 'quiz') && (r.deck || []).length) out.push(k);
+    });
+    return out;
+  }
+
+  function printOpen() {
+    if ($('bp-pd')) return;
+    var ks = printDecks();
+    var inDeck = !$('bp-menu').classList.contains('on') && mode !== 'blank' && deck[i] && curK >= 0;
+    var o = [];
+    if (inDeck) {
+      var cs = deck[i];
+      o.push('<option value="cur">지금 장 하나만 — ' + (i + 1) + '번 ' + esc(plainOf(mode === 'quiz' ? '문제 ' + (i + 1) : cs.t)) + '</option>');
+    }
+    ks.forEach(function (k) {
+      var m = opts.menu[k], tt = plainOf(m.title), n = m.run.deck.length;
+      o.push('<option value="' + k + '"' + (k === curK ? ' selected' : '') + '>' + esc(tt) +
+        (/\d+\s*장/.test(tt) ? '' : ' · ' + n + '장') + '</option>');
+    });
+    var pd = document.createElement('div');
+    pd.id = 'bp-pd';
+    pd.innerHTML =
+      '<div class="dlg" role="dialog" aria-label="슬라이드 인쇄">' +
+      '<h3>🖨️ 슬라이드 인쇄 · PDF</h3>' +
+      (o.length ?
+        '<div class="k">무엇을</div><select class="p-rng">' + o.join('') + '</select>' +
+        '<div class="k">누구용</div>' +
+        '<label><input type="radio" name="bp-pk" class="p-stu" checked><span><b>학생용 활동지</b>' +
+          '<small>빈칸은 밑줄로 비우고, 그림 속 답은 ? 로 가립니다. 퀴즈는 문제·보기만(정답·해설 없음).</small></span></label>' +
+        '<label><input type="radio" name="bp-pk" class="p-tea"><span><b>교사용</b>' +
+          '<small>빈칸에 답을 채우고, 그림 이름표도 보이고, 퀴즈 정답·해설까지 넣습니다.</small></span></label>' +
+        '<div class="k">한 쪽(A4 세로)에</div>' +
+        '<label><input type="radio" name="bp-pp" class="p-two" checked><span>슬라이드 2장 — 종이 아낌</span></label>' +
+        '<label><input type="radio" name="bp-pp"><span>슬라이드 1장 — 그림·글자 크게</span></label>' +
+        '<div class="k">넣을 것</div>' +
+        '<label><input type="checkbox" class="p-ask" checked><span>💭 발문</span></label>' +
+        '<label><input type="checkbox" class="p-quiz" checked><span>🎯 퀴즈 <small>교사용은 정답·해설까지</small></span></label>' +
+        '<label><input type="checkbox" class="p-who" checked><span>학생용 머리에 반·번호·이름 칸</span></label>' +
+        '<div class="note">인쇄 창이 뜨면 <b>대상(프린터)</b>을 <b>「PDF로 저장」</b>으로 바꾸면 PDF 가 됩니다. 그대로 종이로 뽑아도 됩니다.<br>' +
+          '교사용에는 답이 들어 있습니다. 학생에게 보이지 않게 다뤄 주세요.</div>'
+        : '<div class="note">이 도구에는 인쇄할 슬라이드가 없습니다.</div>') +
+      '<div class="msg"></div>' +
+      '<div class="row"><button type="button" class="p-no">닫기</button>' +
+      (o.length ? '<button type="button" class="go p-go">🖨️ 인쇄 창 열기</button>' : '') + '</div></div>';
+    document.body.appendChild(pd);
+    var q = function (s) { return pd.querySelector(s); };
+    var shut = function () {
+      if (pd.parentNode) pd.parentNode.removeChild(pd);
+      document.removeEventListener('keydown', onKey, true);
+    };
+    var onKey = function (e) { if (e.key === 'Escape') { e.stopPropagation(); shut(); } };
+    document.addEventListener('keydown', onKey, true);
+    pd.addEventListener('click', function (e) { if (e.target === pd) shut(); });
+    q('.p-no').onclick = shut;
+    if (!o.length) return;
+    q('.p-go').onclick = function () {
+      var go = q('.p-go');
+      var c = {
+        range: q('.p-rng').value, teacher: q('.p-tea').checked, per: q('.p-two').checked ? 2 : 1,
+        ask: q('.p-ask').checked, quiz: q('.p-quiz').checked, who: q('.p-who').checked
+      };
+      go.disabled = true; go.textContent = '만드는 중…';
+      printBuild(c).then(shut, function (err) {
+        go.disabled = false; go.textContent = '🖨️ 인쇄 창 열기';
+        q('.msg').textContent = '만들지 못했습니다: ' + (err && err.message || err);
+      });
+    };
+  }
+
+  /* 학생용 빈칸 — 글자는 아예 넣지 않는다(종이에 숨긴 글자는 PDF 에서 긁혀 나온다).
+     폭은 세 가지뿐 — 답 길이를 그대로 따르면 그것이 힌트가 된다. */
+  function blanksPrint(p, T) {
+    return String(p == null ? '' : p).replace(/\{\{([\s\S]+?)\}\}/g, function (_, a) {
+      if (T) return '<span class="bp-bl on ps-bl ps-fill">' + esc(a) + '</span>';
+      var L = plainOf(a).length;
+      return '<span class="bp-bl ps-bl" style="width:' + (L <= 3 ? 5 : L <= 7 ? 8 : 11) + 'em"></span>';
+    });
+  }
+
+  /* 학생용 — 그 장의 빈칸 답이 그림·캡션 글자에 그대로 있으면 ? 로 바꾼다.
+     fig.js labels:false 로 이미 가려진 이름표(.fig-nolabel .fig-ans)는 종이에도 안 나오므로 건드리지 않는다. */
+  function maskAns(html, ans) {
+    var keys = [];
+    ans.forEach(function (a) { var k = a.replace(/\s+/g, ''); if (k && keys.indexOf(k) < 0) keys.push(k); });
+    if (!keys.length) return { html: html, n: 0 };
+    var tp = document.createElement('template'); tp.innerHTML = html;
+    var w = document.createTreeWalker(tp.content, NodeFilter.SHOW_TEXT), t, nodes = [], n = 0;
+    while ((t = w.nextNode())) nodes.push(t);
+    var hits = function (flat) {
+      return keys.some(function (k) { return k.length < 2 ? flat === k : flat.indexOf(k) >= 0; });
+    };
+    nodes.forEach(function (t) {
+      var v = t.nodeValue, par = t.parentNode;
+      if (!v || !v.trim() || !par || !par.closest) return;
+      if (par.closest('style,script,.fig-nolabel .fig-ans')) return;
+      if (!hits(v.replace(/\s+/g, ''))) return;
+      var out = v;
+      ans.forEach(function (a) { if (a.length >= 2) out = out.split(a).join('?'); });
+      if (hits(out.replace(/\s+/g, ''))) out = '?';     /* 띄어쓰기가 달라 못 바꿨으면 통째로 */
+      t.nodeValue = out; n++;
+    });
+    /* 답이 여러 조각(<tspan>·<b> 등)에 나뉘어 있으면 위에서 못 잡는다 —
+       그 답을 품은 가장 안쪽 요소의 글자를 통째로 ? 로 바꾼다 */
+    var long = keys.filter(function (k) { return k.length >= 2; });
+    /* 글자 칸만 바꾼다 — SVG 의 <text>, 또는 안에 그림이 없는 HTML 요소.
+       <svg>·<g> 를 통째로 바꾸면 그림이 지워진다(따로 떨어진 이름표 둘이 이어져 답처럼 읽힌 경우). */
+    var SVGNS = 'http://www.w3.org/2000/svg';
+    var holds = function (el) {
+      if (el.namespaceURI === SVGNS ? el.localName !== 'text' && el.localName !== 'tspan' : el.querySelector('svg,img,canvas')) return false;
+      if (el.closest('style,script,.fig-nolabel .fig-ans')) return false;
+      var f = (el.textContent || '').replace(/\s+/g, '');
+      return long.some(function (k) { return f.indexOf(k) >= 0; });
+    };
+    for (var guard = 0; long.length && guard < 60; guard++) {
+      var all = tp.content.querySelectorAll('*'), deep = null;
+      for (var k = all.length - 1; k >= 0 && !deep; k--) {
+        if (!holds(all[k])) continue;
+        var kid = false;
+        for (var c = all[k].firstElementChild; c && !kid; c = c.nextElementSibling) kid = holds(c);
+        if (!kid) deep = all[k];
+      }
+      if (!deep) break;
+      deep.textContent = '?'; n++;
+    }
+    return { html: tp.innerHTML, n: n };
+  }
+
+  function slidePrint(s, n, kind, c) {
+    var T = c.teacher, masked = 0, h;
+    if (kind === 'quiz') {
+      h = '<div class="ps-h"><span class="ps-n">' + n + '</span>' +
+          (s.src ? '<span class="ps-u">' + esc(plainOf(s.src)) + '</span>' : '') + '<b>문제 ' + n + '</b></div>' +
+        '<div id="bp-in" class="ps-in"><div class="ps-q">' + (s.q || '') + '</div>' +
+        (s.img ? '<div class="bp-fig"><img src="' + s.img + '" alt=""></div>' : '') +
+        '<div class="ps-opts">' + (s.o || []).map(function (t, k) {
+          var ok = T && k === s.a;
+          return '<div class="ps-o' + (ok ? ' ok' : '') + '"><b>' + (PCIRC[k] || k + 1) + '</b> ' + t + (ok ? ' ✔' : '') + '</div>';
+        }).join('') + '</div>' +
+        (T ? '<div class="ps-exp"><b>정답 ' + (PCIRC[s.a] || (s.a + 1)) + '</b> ' + (s.e || '') + '</div>' : '') + '</div>';
+      return { html: h, masked: 0 };
+    }
+    var ans = [];
+    (s.pts || []).forEach(function (p) {
+      String(p == null ? '' : p).replace(/\{\{([\s\S]+?)\}\}/g, function (_, a) { ans.push(plainOf(a)); return _; });
+    });
+    var fig = figHtml(s) + (s.cap ? '<div class="bp-cap">' + s.cap + '</div>' : '');
+    if (T) fig = fig.replace(/fig-nolabel/g, 'fig-showlabel');      /* 교사용 — 가린 이름표를 다시 보인다 */
+    else { var mk = maskAns(fig, ans); fig = mk.html; masked = mk.n; }
+    var quiz = '';
+    if (c.quiz && s.ansq) {
+      var ord = optOrder(s);                               /* 화면과 같은 보기 순서 */
+      quiz = '<div class="ps-quiz"><div class="ps-q">🎯 ' + s.ansq + '</div><div class="ps-opts">' +
+        ord.map(function (k, m) {
+          var ok = T && k === s.ansa;
+          return '<div class="ps-o' + (ok ? ' ok' : '') + '"><b>' + (PCIRC[m] || m + 1) + '</b> ' + (s.anso || [])[k] + (ok ? ' ✔' : '') + '</div>';
+        }).join('') + '</div>';
+      if (T) {
+        var pos = ord.indexOf(s.ansa);
+        quiz += '<div class="ps-exp">' + (pos >= 0 ? '<b>정답 ' + (PCIRC[pos] || pos + 1) + '</b> ' : '') + (s.anse || '') + '</div>';
+      }
+      quiz += '</div>';
+    } else if (c.quiz && T && s.anse) quiz = '<div class="ps-exp"><b>해설</b> ' + s.anse + '</div>';
+    h = '<div class="ps-h"><span class="ps-n">' + n + '</span>' +
+        (s.u ? '<span class="ps-u">' + esc(plainOf(s.u)) + '</span>' : '') + '<b>' + (s.t || '') + '</b></div>' +
+      /* id="bp-in" — 도구가 #bp-in:has(.bp-bl:not(.on)) 로 거는 「빈칸 다 열 때까지 그림 흐림」을 종이에도 그대로 받는다 */
+      '<div id="bp-in" class="ps-in">' + fig +
+      ((s.pts || []).length ? '<ul class="ps-pts">' + s.pts.map(function (p) { return '<li>' + blanksPrint(p, T) + '</li>'; }).join('') + '</ul>' : '') +
+      (c.ask && s.ask ? '<div class="ps-ask">💭 ' + s.ask + (T ? '' : '<div class="ps-lines"></div>') + '</div>' : '') +
+      quiz + '</div>';
+    return { html: h, masked: masked };
+  }
+
+  /* 페이지의 꾸밈을 가져간다 — 그림 색(CSS 변수)·fig.js·도구 전용 class.
+     뷰어 자체 꾸밈(#bp-css)은 화면용(vh)이라 뺀다. */
+  function pageStyles() {
+    var out = [];
+    Array.prototype.forEach.call(document.querySelectorAll('style,link[rel~="stylesheet"]'), function (el) {
+      if (el.id === 'bp-css' || el.id === 'pe-ui-css') return;
+      if (el.tagName === 'LINK') out.push('<link rel="stylesheet" href="' + esc(el.href).replace(/"/g, '&quot;') + '">');
+      else out.push('<style>' + el.textContent + '</style>');
+    });
+    return out.join('');
+  }
+  /* 그림이 페이지 본문의 <symbol>·<linearGradient> 를 #id 로 부르는 도구가 있다 — 그 정의 SVG 를 같이 싣는다 */
+  function svgDefs(html) {
+    var ids = [], re = /(?:href="#|url\(#)([^")\s]+)/g, m, out = [], seen = [];
+    while ((m = re.exec(html))) if (ids.indexOf(m[1]) < 0) ids.push(m[1]);
+    ids.forEach(function (id) {
+      if (html.indexOf('id="' + id + '"') >= 0) return;
+      var el = document.getElementById(id), sv = el && el.closest && el.closest('svg');
+      if (sv && seen.indexOf(sv) < 0) { seen.push(sv); out.push(sv.outerHTML); }
+    });
+    return out.length ? '<div style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">' + out.join('') + '</div>' : '';
+  }
+
+  var PRINT_CSS =
+    '@page{size:A4;margin:12mm 12mm 14mm}' +
+    '@page{@bottom-center{content:counter(page) " / " counter(pages);font-size:9pt;color:#666}}' +
+    'html,body{margin:0!important;padding:0!important;background:#fff!important;color:#000!important;display:block!important;' +
+    'width:auto!important;height:auto!important;min-height:0!important;overflow:visible!important;' +
+    'font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif!important;font-size:10.5pt!important;line-height:1.5!important;' +
+    '-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    'body::before,body::after{display:none!important}' +
+    '.ps-page{width:186mm;margin:0 auto}' +
+    '.ps-page+.ps-page{break-before:page;page-break-before:always}' +
+    '.ps-top{border:2px solid #000;border-radius:3px;padding:6px 10px;margin:0 0 4mm;display:flex;align-items:center;gap:12px}' +
+    '.ps-top .t{flex:1;min-width:0}.ps-top .t b{display:block;font-size:13.5pt;line-height:1.3}.ps-top .t span{font-size:9.5pt;color:#333}' +
+    '.ps-top .kind{font-size:11pt;font-weight:800;border:1.5px solid #000;padding:3px 9px;border-radius:3px;white-space:nowrap}' +
+    '.ps-top .kind.ans{background:#000;color:#fff}' +
+    '.ps-top .who{display:flex;gap:6px;font-size:9.5pt;white-space:nowrap}' +
+    '.ps-top .who span{border-bottom:1px solid #000;min-width:46px;padding:0 3px 1px}.ps-top .who span.nm{min-width:86px}' +
+    '.ps-sl{border:1.5px solid #9aa3b5;border-radius:8px;padding:3mm 4mm 2.5mm;margin:0 0 4mm;break-inside:avoid;page-break-inside:avoid;background:#fff;color:#000}' +
+    '.ps-sl:last-child{margin-bottom:0}' +
+    '.ps-h{display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid #c9d0dd;padding-bottom:1.6mm;margin-bottom:2.4mm}' +
+    '.ps-n{font-weight:900;background:#2b2f3a;color:#fff;border-radius:5px;padding:0 6px;font-size:9.5pt;flex-shrink:0}' +
+    '.ps-u{font-size:9pt;color:#3361e0;font-weight:800;flex-shrink:0}' +
+    '.ps-h b{font-size:12.5pt;font-weight:900;line-height:1.3}' +
+    '.ps-in{display:block!important;min-height:0!important;padding:0!important;margin:0!important;gap:0!important}' +
+    '.ps-sl .bp-fig{border:1px solid #d5dbe6;border-radius:6px;padding:2mm;margin:0 0 2mm;display:flex;align-items:center;' +
+    'justify-content:center;background:#fff;overflow:hidden;position:relative}' +
+    '.ps-sl .bp-fig>div{width:100%;min-width:0}' +
+    '.ps-sl .bp-fig svg:not(svg svg){width:100%;height:auto;max-height:64mm}' +
+    '.ps-sl .bp-fig img{max-width:100%;max-height:64mm;object-fit:contain}' +
+    'body.one .ps-sl .bp-fig svg:not(svg svg){max-height:120mm}body.one .ps-sl .bp-fig img{max-height:120mm}' +
+    '.ps-sl .bp-fig.ps-multi svg:not(svg svg){width:auto;max-width:100%;max-height:30mm}' +
+    '#bp.ps-root{position:static;display:block;background:none;color:#000}' +
+    /* 「빈칸 다 열 때까지 그림 흐림」(공업일반·재료기호의 .gi-veil) — 종이에서는 빈칸을 열 수가 없어
+       흐린 그림만 남는다. 학생용은 위의 maskAns 가 그림 속 답 글자를 ? 로 바꿔 두므로 흐림은 걷는다. */
+    '.ps-root .gi-veil{filter:none!important;opacity:1!important}.ps-root .gi-vw::after{display:none!important}' +
+    '.ps-sl .bp-cap{text-align:center;font-size:9pt;color:#333;margin:-1mm 0 2mm}' +
+    '.ps-pts{margin:0 0 2mm;padding:0 0 0 5mm}.ps-pts li{margin:0 0 1.1mm}' +
+    '.ps-pts b{color:#000}' +
+    '.ps-sl .ps-bl{display:inline-block;min-width:4em;height:1.2em;vertical-align:-.25em;margin:0 .2em;border-bottom:1.4px solid #000;' +
+    'background:none;color:#000;padding:0;border-radius:0}' +
+    '.ps-sl .ps-bl.ps-fill{height:auto;min-width:0;padding:0 .25em;color:#1f4fd6;font-weight:800;border-bottom-color:#1f4fd6;vertical-align:baseline}' +
+    '.ps-ask{border-left:4px solid #e3a000;background:#fff7e0;padding:1.4mm 3mm;margin:0 0 2mm;font-weight:700}' +
+    '.ps-lines{height:12mm;margin-top:1mm;background:repeating-linear-gradient(to bottom,transparent 0,transparent 5.7mm,#8a8a8a 5.7mm,#8a8a8a 6mm)}' +
+    '.ps-quiz{margin:0 0 1mm}.ps-q{font-weight:800;margin:0 0 1mm}' +
+    '.ps-opts{display:grid;grid-template-columns:1fr 1fr;gap:.8mm 6mm}' +
+    '.ps-o{padding-left:1.4em;text-indent:-1.4em}.ps-o b{margin-right:.25em}' +
+    '.ps-o.ok{font-weight:800;text-decoration:underline;text-underline-offset:2px}' +
+    '.ps-exp{margin-top:1.5mm;padding:1.4mm 3mm;border-left:3px solid #000;background:#f2f2f2;font-size:.95em}' +
+    '.ps-exp>b:first-child{margin-right:.4em}' +
+    '.ps-foot{font-size:8.5pt;color:#555;margin-top:2mm}';
+
+  function printBuild(c) {
+    var list, rng;
+    if (c.range === 'cur') {
+      list = [{ s: deck[i], n: i + 1, kind: mode }];
+      rng = plainOf((opts.menu[curK] || {}).title) + ' · ' + (i + 1) + '번 장';
+    } else {
+      var m = opts.menu[+c.range], r = m.run;
+      list = r.deck.map(function (s, k) { return { s: s, n: k + 1, kind: r.kind || 'lesson' }; });
+      rng = plainOf(m.title);
+    }
+    var T = c.teacher, masked = 0;
+    var sl = list.map(function (x) {
+      var r = slidePrint(x.s, x.n, x.kind, c); masked += r.masked;
+      return '<article class="ps-sl">' + r.html + '</article>';
+    });
+    var tool = plainOf(opts.title || document.title).replace(/^[^0-9A-Za-z가-힣]+/, '');
+    var top = '<div class="ps-top"><div class="t"><b>' + esc(tool) + '</b><span>' + esc(rng) + ' · 슬라이드 ' + list.length + '장</span></div>' +
+      (!T && c.who ? '<div class="who">반 <span></span> 번호 <span></span> 이름 <span class="nm"></span></div>' : '') +
+      '<div class="kind' + (T ? ' ans' : '') + '">' + (T ? '교사용 (정답)' : '학생 활동지') + '</div></div>';
+    var pages = [];
+    for (var k = 0; k < sl.length; k += c.per)
+      pages.push('<section class="ps-page">' + (k ? '' : top) + sl.slice(k, k + c.per).join('') + '</section>');
+    var body = pages.join('');
+    var title = tool + ' ' + rng + ' ' + (T ? '교사용' : '학생용');
+    var hc = document.documentElement.className, hs = document.documentElement.getAttribute('style');
+    var bc = String(document.body.className || '').replace(/\bbp-[\w-]+/g, '').trim();
+    var html = '<!doctype html><html lang="ko"' + (hc ? ' class="' + esc(hc) + '"' : '') +
+      (hs ? ' style="' + esc(hs).replace(/"/g, '&quot;') + '"' : '') + '><head><meta charset="utf-8">' +
+      '<base href="' + esc(location.href).replace(/"/g, '&quot;') + '"><title>' + esc(title) + '</title>' +
+      pageStyles() + '<style>' + PRINT_CSS + '</style></head><body class="' + esc(bc) + (c.per === 1 ? ' one' : '') + '">' +
+      /* id="bp" — 도구가 lesson.js 에 둔 `#bp .bp-fig …` 꾸밈(기호 칸 크기 등)이 종이에도 듣게 */
+      svgDefs(body) + '<div id="bp" class="ps-root">' + body + '</div></body></html>';
+    global.BoardPro.lastPrint = { title: title, slides: list.length, masked: masked, teacher: T, per: c.per };
+    return printHTML(html, title, c.per);
+  }
+
+  function printHTML(html, title, per) {
+    return new Promise(function (resolve, reject) {
+      var old = $('bp-pframe'); if (old) old.parentNode.removeChild(old);
+      var fr = document.createElement('iframe');
+      fr.id = 'bp-pframe'; fr.setAttribute('aria-hidden', 'true'); fr.title = 'print';
+      fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;visibility:hidden';
+      document.body.appendChild(fr);
+      var d = fr.contentDocument;
+      d.open(); d.write(html); d.close();
+      [].slice.call(d.images).forEach(function (im) { im.loading = 'eager'; });
+      var wait = [].slice.call(d.images).map(function (im) {
+        return im.complete ? Promise.resolve() : new Promise(function (ok) { im.onload = im.onerror = ok; setTimeout(ok, 8000); });
+      });
+      /* 글꼴·스타일시트가 늦게 오면 높이를 잘못 잰다 — 그것도 기다린다(최대 3초) */
+      var fonts = d.fonts && d.fonts.ready ? Promise.race([d.fonts.ready, new Promise(function (ok) { setTimeout(ok, 3000); })]) : Promise.resolve();
+      /* 그림 칸에 SVG 가 여럿(기호 모음 등)이면 하나하나를 종이 폭으로 늘리지 않는다 */
+      [].slice.call(d.querySelectorAll('.bp-fig')).forEach(function (f) {
+        var top = [].slice.call(f.querySelectorAll('svg')).filter(function (s) { return !s.parentNode.closest('svg'); });
+        if (top.length > 1) f.classList.add('ps-multi');
+      });
+      Promise.all(wait.concat([fonts])).then(function () {
+        try { fitPages(d, per); } catch (e) { /* 맞추기에 실패해도 인쇄는 한다 */ }
+        var w = fr.contentWindow, oldTitle = document.title;
+        document.title = title;                          /* PDF 파일 이름 기본값 */
+        var done = function () { document.title = oldTitle; };
+        w.addEventListener('afterprint', done);
+        try { w.focus(); w.print(); } catch (e) { done(); reject(e); return; }
+        setTimeout(done, 1500);
+        global.BoardPro.lastPrint.frame = fr;
+        resolve();
+      }, reject);
+    });
+  }
+
+  /* 한 쪽에 정한 장수가 꼭 들어가도록 — 넘치는 장만 통째로 줄인다(zoom).
+     쓸 수 있는 높이 = A4 297mm − 위아래 여백 26mm − 첫 쪽 머리. 조금 남겨 둔다. */
+  function fitPages(d, per) {
+    var H = (297 - 26 - 3) * MM;
+    [].slice.call(d.querySelectorAll('.ps-page')).forEach(function (pg) {
+      var top = pg.querySelector('.ps-top');
+      var avail = H - (top ? top.getBoundingClientRect().height + 4 * MM : 0);
+      var cap = (avail - (per - 1) * 4 * MM) / per;
+      [].slice.call(pg.querySelectorAll('.ps-sl')).forEach(function (el) {
+        /* 줄이면 안쪽 폭이 넓어져 글줄·그림이 다시 배치되므로 한 번에 안 맞는다 — 맞을 때까지 몇 번 잰다 */
+        var z = 1;
+        for (var t = 0; t < 8; t++) {
+          var h = el.getBoundingClientRect().height;
+          if (h <= cap || z <= 0.45) break;
+          z = Math.max(0.45, Math.floor(z * cap / h * 100 - 1) / 100);
+          el.style.zoom = z;
+        }
+      });
+    });
+  }
+
   /* ═════════ 열고 닫기 ═════════ */
   function open(o) {
     opts = o || {};
@@ -1059,6 +1449,8 @@
         '<div class="tt">' + esc(m.title) + '</div>' +
         (m.desc ? '<div class="ds">' + m.desc + '</div>' : '') + '</button>';
     }).join('');
+    curK = -1;
+    $('bp-mprint').hidden = !printDecks().length;
     fit();
     menu();
   }
@@ -1079,5 +1471,5 @@
     if (opts && opts.onClose) opts.onClose();
   }
 
-  global.BoardPro = { open: open, close: close, menu: menu };
+  global.BoardPro = { open: open, close: close, menu: menu, print: printOpen, lastPrint: null };
 })(window);
