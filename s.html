@@ -198,13 +198,16 @@ function gateMount(kit,sealed,host,onOpen,opts){
 
 /* 지원하는 최신 형식 번호. 형식을 바꾸면 올리되, 옛 버전 처리는 지우지 말 것 */
 var FMT_MAX = 3;  // v3 adds optional lesson rows after the unchanged v2 card fields.
+/* PASSRC 과제·수업 자료·작업표 링크에 붙일 결과수집 주소. start() 가 모음 데이터를 읽은 뒤 바꿔 끼운다 */
+var passRc=function(u){ return u; };
 function semesterHTML(plans){
   if(!Array.isArray(plans)) return "";
   return plans.map(pair=>{
     if(!Array.isArray(pair)) return "";
     const [label,key]=pair;
     if(typeof label!=="string" || typeof key!=="string" || !/^[a-z0-9-]+$/.test(key)) return "";
-    return '<a class="semester-link" target="_blank" rel="noopener noreferrer" href="https://'+GH_USER+'.github.io/links-master/semester/'+key+'.html">'+esc(label)+'</a>';
+    const href=passRc(new URL("https://"+GH_USER+".github.io/links-master/semester/"+key+".html")).href;
+    return '<a class="semester-link" target="_blank" rel="noopener noreferrer" href="'+esc(href)+'">'+esc(label)+'</a>';
   }).join("");
 }
 function sharedLessonHTML(t){
@@ -216,7 +219,7 @@ function sharedLessonHTML(t){
     try{
       const u=new URL(path,base);
       if(u.origin!==base.origin || !u.pathname.startsWith(base.pathname) || u.username || u.password) return "";
-      return '<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+      return '<a href="'+esc(passRc(u).href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
     }catch{return ""}
   }
   const entries=t.lessons.map(row=>{
@@ -276,6 +279,10 @@ function start(DATA, SEALED, LOCKN){
   function myRc(){try{return localStorage.getItem(LSK)||"";}catch(e){return "";}}
   function curRc(){return (ALLOW_RC&&myRc())||BAKED_RC||"";}
   function validRc(u){return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u);}
+  /* PASSRC 차시별 과제·작업표 링크에도 rc 와, 이 주소에 있으면 sec 를 이어 붙인다 */
+  passRc=function(u){var rc=curRc(),sec="";try{sec=new URLSearchParams(location.search).get("sec")||"";}catch(e){}
+    if(rc&&/^https:\/\/script\.google\.com\/macros\/s\/[^\/]+\/exec(\?.*)?$/.test(rc)){if(!/[?&]rc=/.test(u.search))u.search=(u.search?u.search+"&":"?")+"rc="+encodeURIComponent(rc)+(sec?"&sec="+encodeURIComponent(sec):"");}
+    return u;};
   function linkOf(t){
     var u=t.url||("https://"+GH_USER+".github.io/"+t.repo+"/");
     var rc=curRc();
