@@ -109,29 +109,40 @@
   function withWeek(u, n) {
     try { var x = new URL(u); x.searchParams.set('w', n); return x.href; } catch (e) { return u; }
   }
-  /* ?w=N 이면 설명 슬라이드를 「N주」로 시작하는 장으로(없으면 N이 든 「a~b주」 장, 그래도 없으면 첫 장 그대로).
+  /* ?w=N 이면 설명 슬라이드를 머리글에 「N주」가 있는 장으로(없으면 N이 든 「a~b주」 장, 그래도 없으면 첫 장 그대로).
      장 넘김은 수업 화면의 「다음 장」 단추를 눌러서 한다 — 화면마다 다른 넘김 코드를 건드리지 않으려고. */
   function showWeek(n) {
     var box = document.getElementById('slides');
     if (!n || !box) return;
-    var slides = box.querySelectorAll('.slide');
-    if (slides.length < 2) return;
-    var head = function (el) { var s = el.querySelector('small'); return (s ? s.textContent : el.textContent.slice(0, 20)).trim(); };
-    var at = -1, k, m;
-    for (k = 0; k < slides.length && at < 0; k++) {
-      m = head(slides[k]).match(/^(\d+)\s*주/);
-      if (m && +m[1] === n) at = k;
+    var pick = function (sel, re) {
+      return box.querySelector(sel) || Array.prototype.find.call(box.querySelectorAll('button'), function (b) { return re.test(b.textContent); });
+    };
+    var nextBtn = pick('#next', /다음/), prevBtn = pick('#prev', /이전|앞/);
+    if (!nextBtn) return;
+    var now = function () {          // 지금 보이는 장의 머리글(장을 HTML 로 여럿 두든, 한 칸을 바꿔 그리든 같은 방법)
+      var v = Array.prototype.find.call(box.querySelectorAll('.slide'), function (el) { return !el.hidden && el.offsetParent !== null; }) || box;
+      var s = v.querySelector('small') || v.querySelector('h3,h4');
+      return {head: (s ? s.textContent : '').trim(), key: v.textContent.replace(/\s+/g, ' ').slice(0, 120)};
+    };
+    var heads = [], keys = [], k, h, wrapped = false;
+    for (k = 0; k < 60; k++) {          // 끝까지 넘기며 머리글을 모은다
+      h = now();
+      if (keys.indexOf(h.key) >= 0) { wrapped = keys.indexOf(h.key) === 0 && keys.length > 1 && h.key !== keys[keys.length - 1]; break; }
+      heads.push(h.head); keys.push(h.key);
+      nextBtn.click();
     }
-    for (k = 0; k < slides.length && at < 0; k++) {
-      m = head(slides[k]).match(/(\d+)\s*[~∼-]\s*(\d+)\s*주/);
+    var at = -1, m;
+    var exact = new RegExp('(^|[^\\d~∼-])' + n + '\\s*주');     // 「10주 · …」, 「15차시 · 16주」
+    for (k = 0; k < heads.length && at < 0; k++) if (exact.test(heads[k])) at = k;
+    for (k = 0; k < heads.length && at < 0; k++) {
+      m = heads[k].match(/(\d+)\s*[~∼-]\s*(\d+)\s*주/);
       if (m && +m[1] <= n && n <= +m[2]) at = k;
     }
-    if (at <= 0) return;
-    var nextBtn = box.querySelector('#next') || Array.prototype.find.call(box.querySelectorAll('button'), function (b) { return /다음/.test(b.textContent); });
-    var shown = function () { return Array.prototype.findIndex.call(slides, function (el) { return !el.hidden && el.offsetParent !== null; }); };
-    for (k = 0; k < slides.length && nextBtn && shown() !== at; k++) nextBtn.click();
+    if (at < 0) at = 0;
+    var pos = wrapped ? 0 : heads.length - 1;
+    for (k = 0; k < 60 && pos < at; k++, pos++) nextBtn.click();
+    for (k = 0; k < 60 && pos > at && prevBtn; k++, pos--) prevBtn.click();
   }
-
   function passRc(nav) {
     var q = new URLSearchParams(location.search), rc = q.get('rc') || '', sec = q.get('sec') || '';
     if (!RC_OK.test(rc)) return;
