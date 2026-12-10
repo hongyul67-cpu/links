@@ -419,3 +419,15 @@ else { /* 예전 첫 화면 그대로 */ }
 - 틀 안에서는 `[hidden]` 이 늘 이깁니다(`.ch-seg` 같은 꾸밈이 있어도 숨겨짐).
 - 검증: `python _작업/CBT통일/home_test.py <키> [live] [phone]` (`tools/<키>.json` 의 `home_steps` · `home_hide` · `home_cards` · `home_min_modes`),
   틀 자체는 `python _작업/CBT통일/home_demo_test.py`.
+
+## 9. 수업 이동 띠 — `links/lesson-nav.js` (2026-12-11~)
+
+모든 수업 화면 맨 위에 「과목 홈 · 17주 작업표 · 앞 수업 · 다음 수업 · 배우기 · 게임 · 시험」을 같은 자리·같은 이름으로 보여 준다.
+
+- 붙이는 법: 수업 HTML `</body>` 바로 앞에 `<script src="https://hongyul67-cpu.github.io/links/lesson-nav.js" defer></script>` 한 줄.
+  과목 단위로는 `python _작업/실습파일검증/lesson-nav-attach.py <과목 slug>`. 수업원고(`lesson-build.py`)로 만든 수업에는 자동으로 들어간다.
+- 수업 목록은 `links/lesson-nav-data.js`(자동 생성). 손으로 고치지 말고 `node _작업/모듈편성/lesson-nav-data.mjs`를 다시 돌린다
+  (courses.json · 학기-0n.json · links-master/tools.js 에서 만든다). 배우기·게임·시험 주소는 `_작업/모듈편성/lesson-nav-links.json`에서 과목·모듈별로 바꾼다.
+- 주소에 `?w=N`(학기 주 번호)이 있으면 설명 슬라이드를 「N주」 장으로 넘기고 작업표 링크를 `#wN`으로 건다. `?rc=`·`?sec=`은 띠의 링크에 이어 붙인다.
+- 수업 화면의 「교사용 파일 채점」 링크는 띠가 감춘다(채점은 허브 교사 화면에서). 인쇄할 때는 띠가 나오지 않는다.
+- 검사: `python _작업/실습파일검증/lesson-nav-check.py [과목 slug] [--live] [--pdf]`.
