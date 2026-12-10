@@ -25,13 +25,16 @@
     });
   }
 
+  function homePath(p) { return p.replace(/\/index\.html$/, '/'); }   // /저장소/index.html 과 /저장소/ 는 같은 화면
+
   /* 지금 화면이 목록의 어느 수업인가 → {course, i} */
   function find(data, path, hash) {
+    path = homePath(path);
     var hits = [], tail = [], file = path.replace(/^.*\//, '');
     Object.keys(data.courses).forEach(function (slug) {
       var c = data.courses[slug];
       c.l.forEach(function (it, i) {
-        var p = it.p.split('#')[0], h = it.p.indexOf('#') >= 0 ? it.p.slice(it.p.indexOf('#')) : '';
+        var p = homePath(it.p.split('#')[0]), h = it.p.indexOf('#') >= 0 ? it.p.slice(it.p.indexOf('#')) : '';
         var hit = {slug: slug, course: c, i: i, h: h};
         if (p === path) hits.push(hit);
         else if (file && p.replace(/^.*\//, '') === file && path.indexOf(p.split('/')[1]) >= 0) tail.push(hit);
@@ -66,6 +69,36 @@
     '.lnav-unit{flex:1 1 100%}.lnav-unit a,.lnav-unit .lnav-off{flex:1 1 0;min-width:0;padding:6px 8px}}' +
     '@media print{.lnav{display:none!important}}';
 
+  /* 과목 홈의 「17주 수업」 상자 */
+  var BOX_CSS =
+    '.lbox{display:block;box-sizing:border-box;margin:16px 0;padding:14px 16px;background:#fff;border:1px solid #d6dde6;border-radius:14px;' +
+    'font:15px/1.45 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#1d2b3a;text-align:left;max-width:100%}' +
+    '.lbox *{box-sizing:border-box}' +
+    '.lbox-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}' +
+    '.lbox-title{margin:0;font-size:18px;font-weight:800;color:#1d2b3a}' +
+    '.lbox-sub{color:#5a6b7d;font-size:14px;flex:1 1 auto}' +
+    '.lbox a{color:#1b4a7a;text-decoration:none}' +
+    '.lbox-plan{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border:1px solid #c9d4e1;border-radius:999px;background:#f5f8fc;font-weight:700}' +
+    '.lbox-plan:hover,.lbox-plan:focus-visible{background:#e3eefb;border-color:#7fa6d1;outline:none}' +
+    '.lbox .lbox-list{list-style:none!important;margin:0!important;padding:0!important;display:grid;gap:6px}' +
+    '.lbox .lbox-list li{margin:0!important;padding:0!important;list-style:none!important}' +
+    '.lbox-list a{display:grid;grid-template-columns:5.2em 5.4em 1fr;align-items:center;gap:8px;min-height:44px;padding:8px 12px;' +
+    'border:1px solid #e0e6ee;border-radius:10px;background:#fafcfe}' +
+    '.lbox-list a:hover,.lbox-list a:focus-visible{background:#eef4fb;border-color:#9dbbe0;outline:none}' +
+    '.lbox-w{font-weight:800;color:#1b4a7a}.lbox-c{font-size:13.5px;color:#5a6b7d}.lbox-t{font-weight:600;color:#1d2b3a}' +
+    '.lbox+.lbox{margin-top:10px}' +
+    '@media (max-width:720px){.lbox{padding:12px}.lbox-list a{grid-template-columns:auto 1fr;gap:2px 8px}' +
+    '.lbox-t{grid-column:1/3}.lbox-plan{flex:1 1 100%;justify-content:center}}' +
+    '@media print{.lbox{display:none!important}}';
+
+  function addStyle() {
+    if (document.getElementById('lnav-style')) return;
+    var style = document.createElement('style');
+    style.id = 'lnav-style';
+    style.textContent = CSS + BOX_CSS;
+    document.head.appendChild(style);
+  }
+
   function link(href, label, cls, title) {
     return href
       ? '<a class="' + cls + '" href="' + esc(href) + '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + label + '</a>'
@@ -92,10 +125,7 @@
       link(it.learn, '배우기', 'lnav-learn') + link(it.game, '게임', 'lnav-game') + link(it.test, '시험', 'lnav-test') +
       '</span></div></div>';
     passRc(nav);
-    var style = document.createElement('style');
-    style.id = 'lnav-style';
-    style.textContent = CSS;
-    document.head.appendChild(style);
+    addStyle();
     document.body.insertBefore(nav, document.body.firstChild);
     hideGrading();
     return nav;
@@ -168,11 +198,119 @@
     });
   }
 
+
+  /* ── 과목 홈: 그 과목 수업을 주차 순으로 보여 주는 「17주 수업」 상자 ──────────────────────
+     홈 index.html 에 같은 한 줄(lesson-nav.js)을 붙이면 된다. 홈에 따로 붙어 있던 수업 링크(단추·밑줄 글·카드)와
+     작업표 링크는 지우지 않고 감춘다(data-lnav-old 표시 — 되돌릴 때는 이 줄만 빼면 그대로 돌아온다).
+     상자는 홈 제목(h1) 바로 아래, 보이는 제목이 없으면 옛 링크가 있던 자리에 들어간다. */
+  var OLD = 'data-lnav-old';
+  function hide(el) { el.setAttribute(OLD, ''); el.style.setProperty('display', 'none', 'important'); }
+
+  function boxHtml(slugs, data) {
+    return slugs.map(function (slug) {
+      var c = data.courses[slug], name = c.o ? '선택 실습' : '17주 수업';
+      return '<div class="lbox" role="region" aria-label="' + esc(c.n + ' ' + name) + '"><div class="lbox-head">' +
+        '<p class="lbox-title">' + name + '</p><span class="lbox-sub">' + esc(c.n) + ' · 수업 ' + c.l.length + '개</span>' +
+        '<a class="lbox-plan" href="' + esc(c.plan) + '">' + (c.o ? '작업표' : '17주 작업표') + '</a></div><ol class="lbox-list">' +
+        c.l.map(function (it) {
+          return '<li><a href="' + esc(withWeek(it.u, it.wk)) + '"><span class="lbox-w">' + esc(it.w) + '</span><span class="lbox-c">' +
+            esc(it.c) + '</span><span class="lbox-t">' + esc(it.t) + '</span></a></li>';
+        }).join('') + '</ol></div>';
+    }).join('');
+  }
+
+  function homeStart(data, path) {
+    var m = homePath(path).match(/^\/([^\/]+)\/$/);
+    if (!m) return;
+    var repo = m[1];
+    var slugs = Object.keys(data.courses).filter(function (s) {
+      return data.courses[s].l.some(function (it) { return it.p.split('/')[1] === repo; });
+    });
+    if (!slugs.length) return;
+    var pages = {};
+    slugs.forEach(function (s) { data.courses[s].l.forEach(function (it) { pages[homePath(it.p.split('#')[0])] = 1; }); });
+    var here = homePath(decodeURIComponent(location.pathname));
+    function isOld(a) {
+      if (a.closest('.lbox,.lnav')) return false;
+      try {
+        var u = new URL(a.getAttribute('href'), location.href), p = homePath(decodeURIComponent(u.pathname));
+        if (u.host !== location.host && u.hostname !== 'hongyul67-cpu.github.io') return false;
+        if (p === here) return false;                                  // 같은 화면 안의 #이동은 그대로
+        return !!pages[p] || /\/links-master\/semester\//.test(p) || /grade-practical\.html$/.test(p);
+      } catch (e) { return false; }
+    }
+    function onlyLessons(el) {         // 이 감싸개 안이 수업 링크뿐인가(다른 링크·입력·큰 글이 있으면 멈춤)
+      if (el.querySelector('input,select,textarea,button,form,canvas,video,iframe,h1,.lbox,.lnav')) return false;
+      var links = el.querySelectorAll('a[href]'), text = el.textContent.length, k;
+      for (k = 0; k < links.length; k++) { if (!isOld(links[k])) return false; text -= links[k].textContent.length; }
+      return text < 240;
+    }
+    function sweep() {
+      var first = null;
+      document.querySelectorAll('a[href]').forEach(function (a) {
+        if (a.hasAttribute(OLD) || a.closest('[' + OLD + ']') || !isOld(a)) return;
+        var el = a, up;
+        for (var k = 0; k < 6; k++) {
+          up = el.parentElement;
+          if (!up || /^(BODY|HTML|MAIN|HEADER)$/.test(up.tagName) || !onlyLessons(up)) break;
+          el = up;
+        }
+        hide(el);
+        /* 이 묶음을 부르던 제목(「수업 및 파일 과제」 같은 h2~h4)도 아래가 모두 감춰졌으면 감춘다 */
+        var h = el.previousElementSibling;
+        while (h && h.hasAttribute(OLD)) h = h.previousElementSibling;
+        if (h && /^H[2-4]$/.test(h.tagName) && !h.hasAttribute(OLD)) {
+          var s = h.nextElementSibling, all = true;
+          for (; s && !/^H[1-4]$/.test(s.tagName); s = s.nextElementSibling) if (!s.hasAttribute(OLD) && !s.classList.contains('lbox')) all = false;
+          if (all) hide(h);
+        }
+        if (!first) first = el;
+      });
+      return first;
+    }
+    function place() {
+      if (location.hash && location.hash !== '#home' && location.hash !== '#') {       // 한 화면 홈의 #learn·#game 화면에는 두지 않는다
+        document.querySelectorAll('.lbox').forEach(function (b) { b.remove(); });
+        return;
+      }
+      var at = sweep();
+      if (document.querySelector('.lbox')) return;
+      at = at || document.querySelector('[' + OLD + ']');
+      var wrap = document.createElement('div');
+      wrap.innerHTML = boxHtml(slugs, data);
+      passRc(wrap);
+      /* 자리: 홈 제목(h1) 바로 아래 — 모든 홈에서 같은 자리. 보이는 제목이 없으면 옛 링크가 있던 자리, 그것도 없으면 맨 위 */
+      var h1 = Array.prototype.find.call(document.querySelectorAll('h1'), function (h) { return h.offsetParent !== null; });
+      var spot = h1 ? (h1.closest('header') || h1) : at, before = !h1;
+      /* 카드 격자·단추 줄 안이면 상자가 칸 하나로 끼지 않게 그 격자 바깥에 둔다 */
+      while (spot && spot.parentElement && !/^(BODY|MAIN)$/.test(spot.parentElement.tagName) &&
+             /^(inline-)?(grid|flex)$/.test(getComputedStyle(spot.parentElement).display)) spot = spot.parentElement;
+      var nodes = Array.prototype.slice.call(wrap.children);
+      nodes.forEach(function (n) {
+        if (!spot) document.body.insertBefore(n, document.body.firstChild);
+        else if (before) spot.parentNode.insertBefore(n, spot);
+        else spot.parentNode.insertBefore(n, spot.nextSibling);
+        if (!before && spot) spot = n;
+      });
+    }
+    addStyle();
+    place();
+    /* 화면을 스크립트로 다시 그리는 홈(한 화면 홈)도 따라간다 */
+    var busy = false;
+    new MutationObserver(function () {
+      if (busy) return;
+      busy = true;
+      setTimeout(function () { place(); busy = false; }, 250);
+    }).observe(document.body, {childList: true, subtree: true});
+    window.addEventListener('hashchange', place);
+  }
+
   function start() {
     var data = window.LESSON_NAV_DATA;
     if (!data || document.querySelector('.lnav')) return;
     var path = pageHint || decodeURIComponent(location.pathname);
     var hit = find(data, path.split('#')[0], pageHint && pageHint.indexOf('#') >= 0 ? pageHint.slice(pageHint.indexOf('#')) : location.hash);
+    if (/^\/[^\/]+\/(index\.html)?$/.test(path.split('#')[0])) homeStart(data, path.split('#')[0]);   // 과목 홈(홈이 곧 수업인 곳 포함)
     if (!hit) return;
     render(hit);
     showWeek(week());
@@ -182,12 +320,11 @@
       if (!now || !now.h || now.h !== location.hash || (now.slug === hit.slug && now.i === hit.i)) return;
       hit = now;
       if (old) old.remove();
-      var st = document.getElementById('lnav-style'); if (st) st.remove();
       render(hit);
     });
   }
 
-  window.LessonNav = {find: find, start: start, base: base};
+  window.LessonNav = {find: find, start: start, base: base, boxHtml: boxHtml};
 
   function boot() {
     if (window.LESSON_NAV_DATA) return start();
