@@ -25,6 +25,8 @@
  *    · (도구이름 탭)     : result-collector 제출 로그(기초학력·도면읽기 종합시험 …)
  *    · 학생현황 / 응시기록 : 필기 CBT (이어하기 + 회차기록)
  *    · progress          : 3D프린터 (이어하기)
+ *    · (과제 제목 탭)     : 파일 과제 「선생님께 바로 제출」(answer-submit.js) — 답안JSON 열이 있음
+ *                          채점 화면은 ?action=answers&tkey=<SEC.teacherKey> 로 불러온다
  ****************************************************************/
 
 /* ===================== 보안 설정 ===================== *
@@ -86,7 +88,13 @@ var SEC = {
   allowGetSave: true,
 
   /* ⑥ 막힌 요청을 '보안기록' 탭에 남길지. 무엇이 막혔는지 봐야 다음 단계로 갑니다. */
-  audit: true
+  audit: true,
+
+  /* ⑦ 교사 조회 암호 — 채점 화면의 「구글 시트에서 불러오기」가 학생 답안(파일 과제)을
+        가져갈 때 쓰는 값입니다. 학생 링크의 sec(①)과 다른 값으로 정하세요. 학생에게 주지 않습니다.
+        비워 두면 답안 조회 통로가 닫힙니다(학생 제출은 그대로 저장됩니다).
+        예: 'tk-홍길동-2027-q8w' 처럼 길고 짐작 어려운 값 */
+  teacherKey: ''
 };
 
 /* 예전 이름 — 이 아래 코드는 SEC.secret 을 씁니다. 옛 설정을 쓰시던 분을 위해 남깁니다. */
@@ -96,7 +104,7 @@ if (RC_SECRET && !SEC.secret) SEC.secret = RC_SECRET;
 /* 이 코드의 판 번호. 선생님이 자기 /exec 주소를 브라우저에 그냥 열면
    "최신인지 옛 버전인지" 한눈에 보이게 하려고 둔다.
    → Code.gs 를 고칠 때마다 날짜를 올릴 것. guide.html 이 이 값을 읽어 비교한다. */
-var CODE_VERSION = '2026-09-17';
+var CODE_VERSION = '2026-12-10';
 
 /* ===================== 확인 장치 ===================== */
 
@@ -225,9 +233,18 @@ function doGet(e) {
     return out(withKey({ ok: true }, p.cls, p.name), p.callback);
   }
 
+  // 교사 채점 화면 — 파일 과제 답안(답안JSON 열이 있는 탭) 불러오기. 교사 조회 암호가 있어야 한다
+  if (p.action === 'answers') {
+    if (!SEC.teacherKey)
+      return denied('답안 조회 꺼져 있음', '', p.callback);
+    if (String(p.tkey || '') !== SEC.teacherKey)
+      return denied('교사 조회 암호 불일치', '', p.callback);
+    return out({ ok: true, version: CODE_VERSION, answers: answersOf(p.code) }, p.callback);
+  }
+
   if (p.action === 'version' || p.callback) {
     // 보안 장치를 어디까지 켰는지도 함께 알려 준다 (값 자체는 절대 내보내지 않는다)
-    return out({ ok: true, version: CODE_VERSION, rubric: true,
+    return out({ ok: true, version: CODE_VERSION, rubric: true, answers: !!SEC.teacherKey,
                  sec: { secret: !!SEC.secret, key: !!SEC.keySalt,
                         enforcing: !!SEC.keySalt && !graceOn(), getSave: !!SEC.allowGetSave } }, p.callback);
   }
@@ -260,6 +277,8 @@ function statusPage() {
         : '막는 중') + '</td></tr>' +
     '<tr><td style="padding:5px 0;color:#4d7c0f">주소로 저장(GET)</td><td style="text-align:right;font-weight:700">' +
       (SEC.allowGetSave ? '열림' : '닫힘') + '</td></tr>' +
+    '<tr><td style="padding:5px 0;color:#4d7c0f">채점 화면 답안 불러오기</td><td style="text-align:right;font-weight:700">' +
+      (SEC.teacherKey ? '켬' : '끔 (teacherKey 비어 있음)') + '</td></tr>' +
     '</table>' +
     (SEC.secret || SEC.keySalt ? '' :
       '<p style="margin:14px 0 0;padding:10px 12px;background:#fef9c3;border:1px solid #fde047;' +
@@ -394,6 +413,34 @@ function rcAppend(d) {
 
   appendByHeader(sh, row);
   return out({ ok: true });
+}
+
+/* 파일 과제 답안 모으기 — 학생의 「선생님께 바로 제출」(answer-submit.js)이 rcAppend 로 남긴 줄.
+   머리글에 '답안JSON' 이 있는 탭만 읽는다. code 를 주면 그 과제 도구 키(answer.tool)만 돌려준다.
+   돌려주는 것은 학생이 낸 답안 그대로(+ 제출시각·탭 이름)다. 채점 화면이 파일을 연 것과 같게 처리한다. */
+function answersOf(code) {
+  var list = [], sheets = ss().getSheets();
+  code = String(code || '');
+  for (var s = 0; s < sheets.length; s++) {
+    var sh = sheets[s], lastRow = sh.getLastRow(), lastCol = sh.getLastColumn();
+    if (lastRow < 2 || lastCol < 1) continue;
+    var head = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+    var jc = head.indexOf('답안JSON');
+    if (jc < 0) continue;
+    var tc = head.indexOf('제출시각');
+    var rows = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
+    for (var r = 0; r < rows.length; r++) {
+      var a;
+      try { a = JSON.parse(String(rows[r][jc] || '')); } catch (e) { continue; }
+      if (!a || typeof a !== 'object' || a.type !== 'practice-answer-v1') continue;
+      if (code && String(a.tool || '') !== code) continue;
+      var t = tc >= 0 ? rows[r][tc] : '';
+      a.submittedAt = (t instanceof Date) ? t.toISOString() : String(t || '');
+      a.sheet = sh.getName();
+      list.push(a);
+    }
+  }
+  return list;
 }
 
 /* ===================== ② 필기 CBT ===================== */
