@@ -74,6 +74,7 @@
   .rcerr{color:#ef4444;font-size:12.5px;margin-top:6px;min-height:16px}
   .ok{color:var(--game);font-weight:700}
   .bad{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;color:var(--dim);font-size:14px}
+.shared-item{min-width:0}.shared-item:has(.shared-lessons){background:var(--card);border:1px solid var(--line);border-radius:14px}.shared-item:has(.shared-lessons)>a.card{border:0}.shared-lessons{margin:0 14px 12px;border-top:1px solid var(--line);padding-top:6px}.shared-lessons summary{cursor:pointer;font-size:14px;font-weight:700}.shared-lessons h4{margin:8px 0 3px}.shared-lessons a{display:inline-block;margin:2px 6px 2px 0;padding:4px;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -195,7 +196,30 @@ function gateMount(kit,sealed,host,onOpen,opts){
 }
 
 /* 지원하는 최신 형식 번호. 형식을 바꾸면 올리되, 옛 버전 처리는 지우지 말 것 */
-var FMT_MAX = 2;
+var FMT_MAX = 3;  // v3 adds optional lesson rows after the unchanged v2 card fields.
+function sharedLessonHTML(t){
+  if(!Array.isArray(t.lessons) || !/^[a-z0-9][a-z0-9._-]*$/i.test(t.repo)) return "";
+  const base=new URL("https://"+GH_USER+".github.io/"+t.repo+"/");
+  function link(label,path){
+    if(typeof label!=="string" || typeof path!=="string" || !path) return "";
+    try{
+      const u=new URL(path,base);
+      if(u.origin!==base.origin || !u.pathname.startsWith(base.pathname) || u.username || u.password) return "";
+      return '<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+    }catch{return ""}
+  }
+  const entries=t.lessons.map(row=>{
+    if(!Array.isArray(row)) return "";
+    const [name,assignment,period,resources]=row;
+    const task=link("파일 과제",assignment);
+    if(!task || typeof name!=="string") return "";
+    const page=assignment.split("#")[0];
+    const pairs=Array.isArray(resources)?resources:(period?[["슬라이드",page+"#slides"],["학습지",page+"#worksheet"]]:[]);
+    const materials=pairs.map(pair=>Array.isArray(pair)?link(pair[0],pair[1]):"").join("");
+    return '<section><h4>'+esc((period?period+" · ":"")+name)+'</h4>'+materials+task+'</section>';
+  }).join("");
+  return entries?'<details class="shared-lessons"><summary>차시별 수업 자료</summary>'+entries+'</details>':"";
+}
 
 /* 모음 데이터를 받아 화면을 그린다.
    ?d= (자작·공개 도구)는 바로 · ?e= (교과서·기출이 든 도구)는 코드를 넣은 뒤 목록에 더해진다.
@@ -224,7 +248,7 @@ function start(DATA, SEALED, LOCKN){
      v1: [emoji,name,desc,repo,url,cat,type]  ·  v2(간결): [emoji,name,repo,url,cat,type] (desc 없음) */
   function mapRow(a){
     return (VER>=2)
-      ? { emoji:a[0]||"🔗", name:a[1]||"", desc:"",      repo:a[2]||"", url:a[3]||"", cat:a[4]||"기타", type:a[5]||"" }
+      ? { emoji:a[0]||"🔗", name:a[1]||"", desc:"",      repo:a[2]||"", url:a[3]||"", cat:a[4]||"기타", type:a[5]||"", lessons:VER===3?a[6]:undefined }
       : { emoji:a[0]||"🔗", name:a[1]||"", desc:a[2]||"", repo:a[3]||"", url:a[4]||"", cat:a[5]||"기타", type:a[6]||"" };
   }
   var TOOLS=DATA.l.map(mapRow);
@@ -249,7 +273,8 @@ function start(DATA, SEALED, LOCKN){
       u+="&name=1";              // 이름은 항상 받음(누가 냈는지 알아야 하므로)
     }
     if(FIX&&t.repo) u+=(u.indexOf("?")<0?"?":"&")+"fix=1";   // 모두 같은 문제
-    return u;
+    try { const dest=new URL(u); return ["https:","http:"].includes(dest.protocol)?dest.href:"#"; }
+    catch {return "#"}
   }
 
   var app=document.getElementById("app");
@@ -265,8 +290,8 @@ function start(DATA, SEALED, LOCKN){
       var cards=items.map(function(t){
         var tag=t.type?'<span class="tag '+(TYPE_CLASS[t.type]||"")+'">'+esc(t.type)+'</span>':"";
         var d=t.desc?'<p class="desc">'+esc(t.desc)+'</p>':'';
-        return '<a class="card" href="'+esc(linkOf(t))+'"><p class="name"><span class="emoji">'+esc(t.emoji)+
-               '</span>'+esc(t.name)+'</p>'+d+'<div class="meta">'+tag+'</div></a>';
+        return '<article class="shared-item"><a class="card" href="'+esc(linkOf(t))+'"><p class="name"><span class="emoji">'+esc(t.emoji)+
+               '</span>'+esc(t.name)+'</p>'+d+'<div class="meta">'+tag+'</div></a>'+sharedLessonHTML(t)+'</article>';
       }).join("");
       det.innerHTML='<summary class="cat"><span class="chev">▸</span>'+esc(cat)+
                     '<span class="count">'+items.length+'</span></summary><div class="grid">'+cards+'</div>';
