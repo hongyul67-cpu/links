@@ -7,7 +7,8 @@
  * 하는 일
  *   · 저장 대상: 페이지의 <form> 안 글칸(textarea·글·숫자 input·select)과, form 밖이라도 모든 textarea.
  *     비밀번호·파일·숨김 칸, data-keep="off" 가 붙은 칸(과 그 안)은 저장하지 않는다.
- *   · 글을 쓰면 0.4초 뒤 이 기기(localStorage)에 저장. 같은 주소로 다시 열면 빈 칸에만 되살린다.
+ *   · 글을 쓰면 0.4초 뒤 이 기기(localStorage)에 저장. 같은 주소로 다시 열면 빈 칸(또는 처음 예시 글 그대로인 칸)에만
+ *     되살린다. 지우기는 처음 예시 글로 되돌린다.
  *   · 저장한 지 14일이 지나면 지운다(공용 PC). 양식을 나중에 그리는 화면은 글칸이 생길 때 시작한다(2분까지).
  *   · 첫 저장 대상 칸 위에 작은 줄: 「이 기기에 저장됨 09:12」 + [내 글 지우기]
  *     → 확인 뒤 이 페이지의 저장본과 글칸을 모두 비운다(다음 학생이 쓸 때). 인쇄에는 나오지 않는다.
@@ -57,6 +58,12 @@
     });
   }
 
+  /* 칸의 처음 글(HTML 에 적힌 예시 SQL 등). 이것과 같으면 「아직 안 쓴 칸」으로 본다 */
+  function initial(el) {
+    if (el.tagName === 'SELECT') return (el.querySelector('option[selected]') || el.options[0] || {}).value || '';
+    return el.defaultValue || '';
+  }
+
   function load() { try { return JSON.parse(store.getItem(key)) || null; } catch (e) { return null; } }
 
   var list = [], ids = [], bar = null, timer = 0;
@@ -71,7 +78,7 @@
 
   function save() {
     var v = {}, any = false;
-    list.forEach(function (el, i) { if (el.value !== '') { v[ids[i]] = el.value; any = true; } });
+    list.forEach(function (el, i) { if (el.value !== '' && el.value !== initial(el)) { v[ids[i]] = el.value; any = true; } });
     if (any) { var o = {t: Date.now(), v: v}; try { store.setItem(key, JSON.stringify(o)); } catch (e) { return; } show(o.t); }
     else { store.removeItem(key); show(0); }
   }
@@ -80,7 +87,7 @@
     if (!window.confirm('이 페이지에 쓴 글을 모두 지울까요?\n(이 기기에 저장된 글도 지워집니다. 다음 학생이 쓸 때 누르세요.)')) return;
     store.removeItem(key);
     list.forEach(function (el) {
-      el.value = el.tagName === 'SELECT' ? (el.querySelector('option[selected]') || el.options[0] || {}).value || '' : '';
+      el.value = initial(el);
       el.dispatchEvent(new Event('input', {bubbles: true}));
       el.dispatchEvent(new Event('change', {bubbles: true}));
     });
@@ -119,7 +126,7 @@
     if (o && o.v) {
       list.forEach(function (el, i) {
         var v = o.v[ids[i]];
-        if (v == null || el.value !== '' && el.tagName !== 'SELECT') return;
+        if (v == null || el.value !== '' && el.value !== initial(el)) return;   // 학생이 이미 쓴 칸은 그대로
         if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (op) { return op.value === v; })) return;
         el.value = v;
         el.dispatchEvent(new Event('input', {bubbles: true}));
