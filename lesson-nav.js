@@ -131,6 +131,23 @@
     return nav;
   }
 
+  /* 수업 화면 공용 모양(lesson-look.css, plus-common-04) — 「수업 틀」인 화면에서만 불러온다.
+     틀: <main> 바로 아래에 header 와 #slides·#worksheet·#assignment 중 하나. 홈·큰 앱 화면은 그대로 둔다.
+     끄려면 <html data-llook="off">. 화면에서만 바뀌고 인쇄(A4 학습지)는 그대로다. */
+  function look() {
+    var html = document.documentElement;
+    if (html.getAttribute('data-llook') === 'off' || html.classList.contains('llook')) return;
+    if (!document.querySelector('main > header') || !document.querySelector('main > #slides, main > #worksheet, main > #assignment')) return;
+    if (!document.getElementById('llook-css')) {
+      var l = document.createElement('link');
+      l.id = 'llook-css';
+      l.rel = 'stylesheet';
+      l.href = base + 'lesson-look.css';
+      document.head.appendChild(l);
+    }
+    html.classList.add('llook');
+  }
+
   /* 작업표가 여는 주소 <수업>.html?w=N#slides — N은 학기 주 번호(선택 실습은 차시) */
   function week() {
     var n = parseInt(new URLSearchParams(location.search).get('w'), 10);
@@ -313,6 +330,7 @@
     if (/^\/[^\/]+\/(index\.html)?$/.test(path.split('#')[0])) homeStart(data, path.split('#')[0]);   // 과목 홈(홈이 곧 수업인 곳 포함)
     if (!hit) return;
     render(hit);
+    look();
     showWeek(week());
     /* 한 화면에 수업이 여럿이면(#assignment-1 …) 주소의 # 이 바뀔 때 띠도 그 수업으로 바꾼다 */
     if (hit.h) window.addEventListener('hashchange', function () {

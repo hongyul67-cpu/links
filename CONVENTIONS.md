@@ -436,3 +436,10 @@ else { /* 예전 첫 화면 그대로 */ }
   지우지 않고 감춘다(`data-lnav-old`). 한 저장소에 과목이 둘이면 상자도 둘. 인쇄에는 나오지 않는다.
   붙이기는 `lesson-nav-attach.py <과목 slug>`(수업과 홈을 함께), 검사는 `python _작업/실습파일검증/lesson-home-check.py [저장소] [--live] [--shots 폴더]`.
   스크립트로 단추를 그리는 홈(예: 시퀀스 마스터의 카드)은 옛 수업 카드를 못 찾아 그대로 남는다 — 그 홈 코드에서 빼면 된다.
+- **수업 화면 공용 모양**(2026-12-11~, `links/lesson-look.css`): 따로 붙이지 않는다. 띠가 「수업 틀」(main 바로 아래 header 와
+  `#slides`·`#worksheet`·`#assignment` 중 하나)인 화면에서 이 CSS 를 불러오고 `<html class="llook">`을 단다. 바탕 #f4f7fb·흰 카드·
+  띠와 같은 파란 둥근 단추(높이 44px)·본문 17px(폭 720 이하 16.5px). 색은 수업 변수 `--ink --blue --pale --accent --tint --line`을 바꿔 맞춘다.
+  화면에서만 바뀌고 인쇄(A4 학습지)는 그대로. 규칙은 `:where()`라 수업의 상태 표시(`button[aria-pressed=true]`, `.seg button.on` 등)가 이긴다.
+  표·도면 안 작은 단추는 키우지 않으며(`table button`, `[data-llook-keep]`), 끄려면 `<html data-llook="off">`.
+  기록지형 화면(틀이 다른 `*-sheet.html`·큰 앱)은 붙지 않는다. 검사: `python _작업/실습파일검증/lesson-look-check.py [과목 slug] [--live] [--shots 폴더]`
+  (모양 켠 화면과 끈 화면을 390·1280에서 비교: 새 가로 넘침·낮은 단추·A4 쪽수).

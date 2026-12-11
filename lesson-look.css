@@ -1,0 +1,156 @@
+/* 수업 화면 공용 모양 — 바탕·카드·단추·글자 크기를 모든 수업에서 하나로 맞춘다(보강 설계 3, plus-common-04).
+
+   따로 붙이지 않는다. 수업에 이미 붙은 이동 띠 lesson-nav.js 가 「수업 틀」(main 안에 header 와
+   #slides·#worksheet·#assignment 중 하나)인 화면에서만 이 파일을 불러오고 <html> 에 class="llook" 을 단다.
+   과목 홈이나 큰 앱 화면은 틀이 달라 그대로 둔다. 끄려면 <html data-llook="off">.
+
+   지키는 것
+   - 화면에서만 바뀐다(@media screen). 인쇄 학습지의 글자·여백·A4 쪽수는 수업 파일의 인쇄 CSS 그대로다.
+   - 규칙은 :where() 로 감싸 우선순위를 수업 파일의 같은 꼴 규칙과 같게 둔다. 이 파일이 뒤에 오니 같은 꼴은
+     이 파일이 이기고, 수업이 정해 둔 상태 표시(button[aria-pressed=true], .seg button.on, .correct …)는
+     그보다 구체적이라 그대로 남는다.
+   - 색은 수업들이 쓰는 변수(--ink --blue --pale --accent --tint --line)를 바꿔서 맞춘다.
+     과목마다 따로 쓰던 초록·청록 강조색도 이동 띠와 같은 파랑 한 가지가 된다. */
+@media screen {
+  html.llook {
+    --ink: #1d2b3a;
+    --blue: #1b4a7a;
+    --accent: #1b4a7a;
+    --teal: #1b4a7a;
+    --pale: #eef4fb;
+    --tint: #eef4fb;
+    --line: #d6dde6;
+    --edge: #d6dde6;
+    --ll-bg: #f4f7fb;
+    --ll-card: #fff;
+    --ll-sub: #46576a;
+    --ll-btn: #f5f8fc;
+    --ll-btn-line: #c9d4e1;
+    --ll-hover: #e3eefb;
+    --ll-focus: #2f6db5;
+    font-size: 17px;
+  }
+
+  /* 바탕과 글자 */
+  :where(html.llook) body {
+    margin: 0;
+    background: var(--ll-bg);
+    color: var(--ink);
+    font: 17px/1.62 Pretendard, "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", system-ui, sans-serif;
+  }
+  :where(html.llook) main { max-width: 900px; margin: 0 auto; padding: 0 14px 28px; }
+  :where(html.llook) h1 { font-size: 1.65rem; line-height: 1.3; color: var(--ink); }
+  :where(html.llook) h2 { font-size: 1.32rem; line-height: 1.32; color: var(--ink); }
+  :where(html.llook) h3 { font-size: 1.12rem; line-height: 1.35; color: var(--ink); }
+  :where(html.llook) small { font-size: .86rem; color: var(--ll-sub); }
+  :where(html.llook) a { color: var(--blue); }
+
+  /* 카드: 머리말과 각 마당 */
+  :where(html.llook) main > header,
+  :where(html.llook) main > section {
+    background: var(--ll-card);
+    margin: 14px 0;
+    padding: clamp(16px, 4vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 2px 0 #e6ebf2;
+  }
+  :where(html.llook) main > header { border-top: 6px solid var(--blue); }
+
+  /* 설명 슬라이드 한 장 */
+  :where(html.llook) .slide,
+  :where(html.llook) #slides > article {
+    background: var(--pale);
+    border-left: 5px solid var(--blue);
+    border-radius: 0 12px 12px 0;
+    padding: 14px 18px;
+    margin: 12px 0;
+    font-size: 1.04rem;
+  }
+
+  /* 단추 — 이동 띠와 같은 둥근 단추. 눌러 고른 상태 등은 수업 파일 규칙이 이긴다 */
+  :where(html.llook) button,
+  :where(html.llook) main > header nav a,
+  :where(html.llook) .module-nav a,
+  :where(html.llook) a.download {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 6px 16px;
+    border: 1px solid var(--ll-btn-line);
+    border-radius: 999px;
+    background: var(--ll-btn);
+    color: var(--blue);
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 2px 0 var(--ll-btn-line);
+  }
+  :where(html.llook) button:where(:hover:enabled),
+  :where(html.llook) main > header nav a:where(:hover),
+  :where(html.llook) .module-nav a:where(:hover),
+  :where(html.llook) a.download:where(:hover) { background: var(--ll-hover); border-color: #7fa6d1; }
+  :where(html.llook) button:where(:active:enabled) { transform: translateY(1px); box-shadow: 0 1px 0 var(--ll-btn-line); }
+  :where(html.llook) button:where(:disabled) { opacity: .5; cursor: default; box-shadow: none; }
+  :where(html.llook) button.primary,
+  :where(html.llook) button[type=submit],
+  :where(html.llook) #print {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 2px 0 #12345a;
+  }
+  :where(html.llook) button.primary:where(:hover:enabled),
+  :where(html.llook) button[type=submit]:where(:hover:enabled),
+  :where(html.llook) #print:where(:hover:enabled) { background: #163d66; }
+  :where(html.llook) main > header nav,
+  :where(html.llook) .controls,
+  :where(html.llook) .module-nav { gap: 8px; }
+  /* 표·도면 안의 작은 단추와 그림 단추는 크기를 키우지 않는다 */
+  :where(html.llook) table button,
+  :where(html.llook) svg button,
+  :where(html.llook) [data-llook-keep] button { min-height: 0; padding: 2px 8px; border-radius: 8px; box-shadow: none; }
+
+  /* 쓰는 칸 */
+  :where(html.llook) input:where(:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color])),
+  :where(html.llook) textarea,
+  :where(html.llook) select {
+    font: inherit;
+    min-height: 44px;
+    padding: 8px 10px;
+    border: 1px solid #8fa0b3;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+  }
+  :where(html.llook) textarea { min-height: 5.2em; line-height: 1.55; }
+  :where(html.llook) label { font-weight: 700; }
+
+  /* 키보드로 옮겨 다닐 때 보이는 테두리 */
+  :where(html.llook) :is(a, button, input, textarea, select):focus-visible {
+    outline: 3px solid var(--ll-focus);
+    outline-offset: 2px;
+  }
+
+  /* 연습 문항과 상태 글 */
+  :where(html.llook) .quick { border-top: 1px solid var(--line); padding: 14px 0; }
+  :where(html.llook) .quick button { margin: 4px 6px 4px 0; }
+  :where(html.llook) [role=status] { color: var(--blue); font-weight: 700; }
+  :where(html.llook) .controls output { min-width: 4.5em; text-align: center; color: var(--ll-sub); font-weight: 700; }
+
+  /* 학습지 미리보기(화면) */
+  :where(html.llook) .model { border: 1px solid var(--line); border-radius: 10px; background: #fbfcfe; }
+  :where(html.llook) .handout { background: var(--pale); border-left: 4px solid var(--blue); border-radius: 0 10px 10px 0; }
+
+  @media (max-width: 720px) {
+    html.llook { font-size: 16.5px; }
+    :where(html.llook) body { font-size: 16.5px; }
+    :where(html.llook) main { padding: 0 8px 20px; }
+    :where(html.llook) main > header,
+    :where(html.llook) main > section { border-radius: 12px; margin: 10px 0; }
+  }
+}
