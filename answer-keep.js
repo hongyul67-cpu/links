@@ -66,14 +66,15 @@
 
   function load() { try { return JSON.parse(store.getItem(key)) || null; } catch (e) { return null; } }
 
-  var list = [], ids = [], bar = null, timer = 0;
+  var list = [], ids = [], bars = [], timer = 0;
 
   function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
   function show(t) {
-    if (!bar) return;
-    bar.querySelector('.akeep-msg').textContent = t ? '이 기기에 저장됨 ' + hhmm(t) : '쓰는 글은 이 기기에 자동 저장됩니다';
-    bar.querySelector('button').disabled = !t;
+    bars.forEach(function (bar) {
+      bar.querySelector('.akeep-msg').textContent = t ? '이 기기에 저장됨 ' + hhmm(t) : '쓰는 글은 이 기기에 자동 저장됩니다';
+      bar.querySelector('button').disabled = !t;
+    });
   }
 
   function save() {
@@ -95,8 +96,19 @@
     show(0);
   }
 
-  function addBar() {
-    var first = list[0], host = first.form || first.closest('section') || first.parentElement;
+  /* 저장 줄: 글칸이 있는 양식마다 하나(단계·탭으로 숨은 양식이 여럿인 화면도 보이는 곳에 줄이 있게) */
+  function addBars() {
+    var hosts = [];
+    var loose = null;   /* 양식 밖 글칸은 한 줄만(첫 칸이 든 구역 위) */
+    list.forEach(function (el) {
+      var h = el.form;
+      if (!h) { if (loose) return; h = loose = el.closest('section') || el.parentElement; }
+      if (hosts.indexOf(h) < 0 && !hosts.some(function (x) { return x.contains(h); })) hosts.push(h);
+    });
+    hosts.forEach(addBar);
+  }
+
+  function addBar(host) {
     if (!document.getElementById('akeep-style')) {
       var st = document.createElement('style');
       st.id = 'akeep-style';
@@ -107,12 +119,13 @@
         '@media print{.akeep{display:none!important}}';
       document.head.appendChild(st);
     }
-    bar = document.createElement('div');
+    var bar = document.createElement('div');
     bar.className = 'akeep';
     bar.setAttribute('role', 'status');
     bar.innerHTML = '<span class="akeep-msg"></span><button type="button">내 글 지우기</button>';
     bar.querySelector('button').addEventListener('click', clear);
     host.insertBefore(bar, host.firstChild);
+    bars.push(bar);
   }
 
   var started = false;
@@ -133,7 +146,7 @@
         el.dispatchEvent(new Event('change', {bubbles: true}));
       });
     }
-    addBar();
+    addBars();
     show(o && o.v ? o.t : 0);
     var onEdit = function (e) {
       if (list.indexOf(e.target) < 0) return;
