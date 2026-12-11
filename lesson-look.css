@@ -45,9 +45,10 @@
   :where(html.llook) h3 { font-size: 1.12rem; line-height: 1.35; }
 
   /* 카드: 머리말과 각 마당 */
+  :where(html.llook) main > section { background: var(--ll-card); }
+  /* 머리말 바탕은 수업 것 그대로(짙은 바탕에 흰 글자인 수업이 있다) */
   :where(html.llook) main > header,
   :where(html.llook) main > section {
-    background: var(--ll-card);
     margin: 14px 0;
     padding: clamp(16px, 4vw, 28px);
     border: 1px solid var(--line);
