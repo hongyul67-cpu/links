@@ -94,6 +94,9 @@
   .hd table { font-size: 14px; }
   .hd-table-wrap, .hd figure { overflow-x: auto; }
   .hd figure svg { min-width: 520px; }
+  /* 유인물마다 style="grid-template-columns:…" 로 두 단을 박아 둔 곳도 한 단으로, 칸이 내용 폭만큼 늘지 않게(넓은 그림은 칸 안에서 가로로 밀어 봄) */
+  .hd-two, .hd-page [style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+  .hd-two > *, .hd-page [style*="grid-template-columns"] > * { min-width: 0; }
 }
 
 @page { size: A4 portrait; margin: 0; }
