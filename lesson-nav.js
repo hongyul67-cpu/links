@@ -148,6 +148,15 @@
     html.classList.add('llook');
   }
 
+  /* 쓰던 답안 자동 저장(answer-keep.js, plus-common-05). answer-submit.js 가 없는 수업도 띠가 불러온다 */
+  function keep() {
+    if (window.AnswerKeep || document.querySelector('script[src*="answer-keep.js"]')) return;
+    var k = document.createElement('script');
+    k.src = base + 'answer-keep.js';
+    k.defer = true;
+    document.head.appendChild(k);
+  }
+
   /* 작업표가 여는 주소 <수업>.html?w=N#slides — N은 학기 주 번호(선택 실습은 차시) */
   function week() {
     var n = parseInt(new URLSearchParams(location.search).get('w'), 10);
@@ -331,6 +340,7 @@
     if (!hit) return;
     render(hit);
     look();
+    keep();
     showWeek(week());
     /* 한 화면에 수업이 여럿이면(#assignment-1 …) 주소의 # 이 바뀔 때 띠도 그 수업으로 바꾼다 */
     if (hit.h) window.addEventListener('hashchange', function () {

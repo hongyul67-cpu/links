@@ -11,6 +11,7 @@
  *     선생님 시트로 보낸다(Code.gs rcAppend, 탭 이름 = 과제 제목, 한 번 낼 때마다 한 줄).
  *   · 검사에서 막히면(빈칸 등) 아무것도 보내지 않는다. 내려받기 단추는 예비로 그대로 남는다.
  *   · 페이지 코드는 고치지 않는다.
+ *   · 쓰던 답안 자동 저장 answer-keep.js 를 함께 불러온다(?rc= 가 없어도).
  *
  * 선생님 쪽: 채점 화면(grade-practical.html)의 「구글 시트에서 불러오기」로 받는다.
  */
@@ -18,6 +19,16 @@
   'use strict';
   if (window.__answerSubmit) return;
   window.__answerSubmit = true;
+
+  /* 쓰던 답안 자동 저장(answer-keep.js, plus-common-05) — 결과수집 주소가 없어도 늘 켠다 */
+  (function () {
+    if (window.AnswerKeep || document.querySelector('script[src*="answer-keep.js"]')) return;
+    var me = document.currentScript || document.querySelector('script[src*="answer-submit.js"]');
+    var k = document.createElement('script');
+    k.src = (me && me.src ? me.src.replace(/[^\/]*$/, '') : 'https://hongyul67-cpu.github.io/links/') + 'answer-keep.js';
+    k.defer = true;
+    document.head.appendChild(k);
+  })();
 
   var EXEC = /^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(\?.*)?$/;
   function qp(name) {
