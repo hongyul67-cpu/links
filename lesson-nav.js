@@ -36,7 +36,7 @@
       c.l.forEach(function (it, i) {
         var p = homePath(it.p.split('#')[0]), h = it.p.indexOf('#') >= 0 ? it.p.slice(it.p.indexOf('#')) : '';
         var hit = {slug: slug, course: c, i: i, h: h};
-        if (p === path) hits.push(hit);
+        if (p === path || (it.a || []).indexOf(path) >= 0) hits.push(hit);   // a: 같은 수업의 다른 화면
         else if (file && p.replace(/^.*\//, '') === file && path.indexOf(p.split('/')[1]) >= 0) tail.push(hit);
       });
     });
