@@ -331,12 +331,33 @@
     window.addEventListener('hashchange', place);
   }
 
+  /* 과목 홈을 #game·#exam 같은 주소로 열면 같은 이름의 탭(data-view·data-go·data-tab)을 눌러 그 화면을 연다.
+     홈 화면에서만 쓴다(수업 화면의 #practice 같은 쪽 안 이동은 건드리지 않음). 띠의 게임·시험 칸이 이 주소를 쓴다. */
+  function openHomeView(tries) {
+    var h = decodeURIComponent(location.hash.slice(1));
+    if (!/^[a-z][a-z0-9-]{0,20}$/.test(h)) return;
+    var attrs = ['data-view', 'data-go', 'data-tab'];
+    for (var i = 0; i < attrs.length; i++) {
+      var els = document.querySelectorAll('[' + attrs[i] + '="' + h + '"]');
+      for (var k = 0; k < els.length; k++) {
+        if (els[k].closest('.lnav,.lbox')) continue;
+        els[k].click();
+        return;
+      }
+    }
+    if (tries > 0) setTimeout(function () { openHomeView(tries - 1); }, 300);   // 탭을 늦게 그리는 홈
+  }
+
   function start() {
     var data = window.LESSON_NAV_DATA;
     if (!data || document.querySelector('.lnav')) return;
     var path = pageHint || decodeURIComponent(location.pathname);
     var hit = find(data, path.split('#')[0], pageHint && pageHint.indexOf('#') >= 0 ? pageHint.slice(pageHint.indexOf('#')) : location.hash);
     if (/^\/[^\/]+\/(index\.html)?$/.test(path.split('#')[0])) homeStart(data, path.split('#')[0]);   // 과목 홈(홈이 곧 수업인 곳 포함)
+    if (!pageHint && /^\/[^\/]+\/(index\.html)?$/.test(location.pathname)) {
+      openHomeView(3);
+      window.addEventListener('hashchange', function () { openHomeView(0); });
+    }
     if (!hit) return;
     render(hit);
     look();
