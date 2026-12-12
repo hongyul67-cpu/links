@@ -348,6 +348,63 @@
     if (tries > 0) setTimeout(function () { openHomeView(tries - 1); }, 300);   // 탭을 늦게 그리는 홈
   }
 
+  /* 이번 주 받는 자료 — 띠 목록의 hw{주:유인물 주소}가 있는 수업에서, 그 주 유인물의 「받는 자료」(.hd-ref)를
+     수업 화면(설명 슬라이드 다음)에 띄운다. 유인물의 모양 규칙은 그림자 영역 안에만 쓰여 수업 화면·인쇄에 섞이지 않는다.
+     화면에서만 보이고 인쇄에는 나오지 않는다(수업 학습지 A4 쪽수 그대로). */
+  function weekRef(it) {
+    if (!it.hw || !window.fetch || !window.DOMParser || !document.body.attachShadow) return;
+    var n = week(), keys = Object.keys(it.hw);
+    if (!it.hw[n]) n = it.wk && it.hw[it.wk] ? it.wk : keys[0];
+    var url = it.hw[n];
+    if (!url || document.querySelector('.lref')) return;
+    fetch(url).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+      if (!html) return;
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var refs = doc.querySelectorAll('.hd-ref');
+      if (!refs.length) return;
+      if (!document.getElementById('lref-style')) {
+        var st = document.createElement('style');
+        st.id = 'lref-style';
+        st.textContent = '.lref{display:block;margin:12px 0;padding:10px 12px;border:1px solid #c9d4e1;border-radius:10px;background:#fff;color:#1d2b3a}' +
+          '.lref-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;margin:0 0 6px;font:600 15px/1.4 Pretendard,"Malgun Gothic",system-ui,sans-serif}' +
+          '.lref-head a{font-weight:600;color:#1b4a7a}' +
+          '@media print{.lref{display:none!important}}';
+        document.head.appendChild(st);
+      }
+      var box = document.createElement('section');
+      box.className = 'lref';
+      box.setAttribute('aria-label', n + '주 받는 자료');
+      box.dataset.keep = 'off';
+      var head = document.createElement('div');
+      head.className = 'lref-head';
+      head.innerHTML = '<span>📎 ' + esc(n) + '주 받는 자료 · 유인물과 같은 그림·표</span><a href="' + esc(url) + '">' + esc(n) + '주 유인물 열기</a>';
+      box.appendChild(head);
+      var host = document.createElement('div');
+      box.appendChild(host);
+      var root = host.attachShadow({mode: 'open'});
+      var css = '<link rel="stylesheet" href="' + base + 'handout.css">';
+      doc.querySelectorAll('style').forEach(function (s) { css += '<style>' + s.textContent.replace(/@page[^{]*\{[^}]*\}/g, '') + '</style>'; });
+      css += '<style>:host{display:block;--hd-ink:#111;--hd-sub:#3d4a57;--hd-line:#6b7785;--hd-soft:#f1f4f8;--hd-blue:#1b4a7a}' +
+        '.hd{background:transparent!important;margin:0!important;font-size:15px}.hd-ref{margin:0}.hd-ref svg,.hd-ref img{max-width:100%;height:auto}' +
+        '.hd-ref table{max-width:100%}.lref-scroll{overflow-x:auto}</style>';
+      var body = '';
+      refs.forEach(function (r) {
+        r.querySelectorAll('[src],[href]').forEach(function (e) {      // 유인물 기준 상대 주소를 절대 주소로
+          ['src', 'href'].forEach(function (a) {
+            var v = e.getAttribute(a);
+            if (v && !/^(#|data:|https?:)/.test(v)) { try { e.setAttribute(a, new URL(v, url).href); } catch (x) {} }
+          });
+        });
+        body += r.outerHTML;
+      });
+      root.innerHTML = css + '<div class="hd"><div class="lref-scroll">' + body + '</div></div>';
+      var slides = document.getElementById('slides');
+      var after = slides || document.querySelector('.lnav');
+      if (after && after.parentNode) after.parentNode.insertBefore(box, after.nextSibling);
+      else document.body.insertBefore(box, document.body.firstChild);
+    }).catch(function () {});
+  }
+
   function start() {
     var data = window.LESSON_NAV_DATA;
     if (!data || document.querySelector('.lnav')) return;
@@ -363,6 +420,7 @@
     look();
     keep();
     showWeek(week());
+    weekRef(hit.course.l[hit.i]);
     /* 한 화면에 수업이 여럿이면(#assignment-1 …) 주소의 # 이 바뀔 때 띠도 그 수업으로 바꾼다 */
     if (hit.h) window.addEventListener('hashchange', function () {
       var now = find(data, path.split('#')[0], location.hash), old = document.querySelector('.lnav');
