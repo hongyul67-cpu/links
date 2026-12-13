@@ -6,14 +6,16 @@
    - 그림 위에 「↔ 그림을 옆으로 밀어 끝까지 보세요.」를 붙인다. 자리보다 넓을 때만.
    - 이미 옆으로 밀리는 상자 안에 있는 그림, 손가락으로 끌며 조작하는 그림(touch-action:none)은 건드리지 않는다.
    - 폭 760px 초과 화면과 인쇄(A4 학습지)는 그대로다.
-   - 끄려면 그 그림이나 감싸개에 data-figphone="off", 화면 전체는 <html data-figphone="off">. */
+   - 끄려면 그 그림이나 감싸개에 data-figphone="off", 화면 전체는 <html data-figphone="off">.
+   - 수업 화면이 아닌 곳(과목 첫 화면의 배우기)에서 쓰려면 <html data-figphone="on"> 을 적고 이 파일을 직접 부른다. */
 (function () {
   'use strict';
   if (window.FigPhone) return;
   var MIN = 9, GOAL = 12, CAP = 720, SMALL = 200;
   var mq = window.matchMedia('(max-width:760px)');
   var main = document.querySelector('main') || document.body;
-  if (document.documentElement.getAttribute('data-figphone') === 'off' || !document.querySelector('#slides, #worksheet, #assignment')) return;
+  var flag = document.documentElement.getAttribute('data-figphone');
+  if (flag === 'off' || (flag !== 'on' && !document.querySelector('#slides, #worksheet, #assignment'))) return;
 
   var css = document.createElement('style');
   css.id = 'figphone-style';
@@ -59,7 +61,7 @@
     return d;
   }
   function one(svg) {
-    if (svg.parentElement.closest('svg') || svg.closest('[data-figphone="off"],.lnav,.lbox') || !svg.viewBox || !svg.viewBox.baseVal || !svg.viewBox.baseVal.width) return;
+    if (svg.parentElement.closest('svg') || svg.closest('[data-figphone="off"],.lnav,.lbox,#bp,#fig-zoom') || !svg.viewBox || !svg.viewBox.baseVal || !svg.viewBox.baseVal.width) return;
     if (svg.parentElement.classList.contains('fp-on') && svg.parentElement.fpSvg === svg) return;
     var w = svg.getBoundingClientRect().width;
     if (w < SMALL || getComputedStyle(svg).touchAction === 'none' || scrolledBy(svg)) return;

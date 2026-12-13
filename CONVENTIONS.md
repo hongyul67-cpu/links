@@ -457,3 +457,4 @@ else { /* 예전 첫 화면 그대로 */ }
   A4 폭으로 그린 그림은 폰 폭에 맞추면 글자가 6px 안팎이 되므로, 가장 작은 글자가 9px 보다 작은 SVG(폭 200px 이상)를 12px 쯤 되게 키우고
   그림만 옆으로 밀어 보게 한다(위에 「↔ 그림을 옆으로 밀어 끝까지 보세요.」). 넓은 화면과 인쇄(A4)는 그대로.
   이미 밀리는 상자 안의 그림과 `touch-action:none`(끌어서 조작하는 그림)은 건드리지 않는다. 끄려면 그림이나 감싸개에 `data-figphone="off"`.
+  수업 화면이 아닌 과목 첫 화면(배우기)에서 쓰려면 `<html data-figphone="on">` 과 `<script src="https://hongyul67-cpu.github.io/links/fig-phone.js" defer></script>` 를 함께 넣는다(용접 마스터가 첫 사례).
