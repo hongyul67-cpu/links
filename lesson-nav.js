@@ -157,6 +157,21 @@
     document.head.appendChild(k);
   }
 
+  /* 폰 폭에서 글자가 작아지는 그림을 키우고 옆으로 밀어 보게(fig-phone.js). 넓은 화면에서는 부르지 않는다 */
+  function phoneFigs() {
+    if (!window.matchMedia || !document.querySelector('#slides, #worksheet, #assignment')) return;
+    var mq = window.matchMedia('(max-width:760px)');
+    function load() {
+      if (!mq.matches || window.FigPhone || document.querySelector('script[src*="fig-phone.js"]')) return;
+      var f = document.createElement('script');
+      f.src = base + 'fig-phone.js';
+      f.defer = true;
+      document.head.appendChild(f);
+    }
+    load();
+    if (mq.addEventListener) mq.addEventListener('change', load);   // 폰을 세로로 돌리거나 창을 줄일 때
+  }
+
   /* 작업표가 여는 주소 <수업>.html?w=N#slides — N은 학기 주 번호(선택 실습은 차시) */
   function week() {
     var n = parseInt(new URLSearchParams(location.search).get('w'), 10);
@@ -419,6 +434,7 @@
     render(hit);
     look();
     keep();
+    phoneFigs();
     showWeek(week());
     weekRef(hit.course.l[hit.i]);
     /* 한 화면에 수업이 여럿이면(#assignment-1 …) 주소의 # 이 바뀔 때 띠도 그 수업으로 바꾼다 */
