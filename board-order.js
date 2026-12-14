@@ -15,6 +15,8 @@
     #bp-order-dialog h3{background:#e4f1f0;padding:6px 9px;font-size:15px}#bp-order-dialog ol{list-style:none;padding:2px 5px;margin:0}#bp-order-dialog li+li{border-top:1px solid #e7eded}
     #bp-order-dialog .order-slide{display:flex;gap:8px;text-align:left;padding:5px 6px;border:0;width:100%;line-height:1.38;font-weight:500}#bp-order-dialog .order-slide:hover{background:#eaf2f2}
     #bp-order-dialog .order-number{font-size:12px;color:#59737c;min-width:2.25em;font-variant-numeric:tabular-nums}#bp-order-dialog .order-single{columns:auto}#bp-order-dialog .order-single ol{columns:2 240px;column-gap:12px}#bp-order-dialog .order-single li{break-inside:avoid}
+    #bp-order-dialog .order-index{padding:2px 0 9px}#bp-order-dialog .order-index summary{cursor:pointer;color:#1b4550;font-size:14px;font-weight:700;padding:3px 0}#bp-order-dialog .order-unit-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px;margin:5px 0}#bp-order-dialog .order-unit{padding:4px 6px;text-align:left;font-size:13px;font-weight:500}
+    @media(min-width:840px){#bp-order-dialog .order-groups:not(.order-single) .order-slide{padding-block:2px;line-height:1.3}}
     @media(max-width:620px){#bp-order-dialog{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}#bp-order-dialog header{padding:10px}#bp-order-dialog .order-controls{padding:8px 10px}#bp-order-dialog .order-body{padding:0 10px 10px}#bp-order-dialog .order-groups,#bp-order-dialog .order-single ol{columns:auto}#bp-order-dialog .order-slide{padding:8px 5px}#bp-order-dialog select{width:100%}}
   `;
   document.head.append(style);
@@ -38,6 +40,17 @@
     const body=make('div','order-body'),grid=make('div','order-groups');body.append(grid);
     const activeGroup=active?groups.findIndex(g=>g.items.some(row=>row.slide===active)):-1;
     filter.value=(count<=54&&innerWidth>620)?'all':String(Math.max(activeGroup,0));
+    if(groups.length>1 && (count>54 || innerWidth<=620)) {
+      const index=make('details','order-index'),summary=make('summary',null,'전체 단원 순서'),units=make('div','order-unit-list');
+      index.open=!active;
+      groups.forEach((group,i)=>{
+        const button=make('button','order-unit',(i+1)+'. '+group.name+' · '+group.items.length+'장');
+        button.type='button';
+        button.onclick=()=>{filter.value=String(i);index.open=false;paint();filter.focus();};
+        units.append(button);
+      });
+      index.append(summary,units);body.prepend(index);
+    }
     function paint() {
       const all=filter.value==='all';grid.classList.toggle('order-single',!all);
       const cards=[];

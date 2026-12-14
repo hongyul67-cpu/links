@@ -70,7 +70,7 @@
   function address(index, pane) {
     const url = new URL(location.href);
     url.search = ''; url.hash = rail ? '' : 'slides';
-    for (const name of ['w','lesson','part','source-slide','lessonStep']) {
+    for (const name of ['w','lesson']) {
       if (query.has(name)) url.searchParams.set(name,query.get(name));
     }
     if (rail) url.searchParams.set('lesson',rail.querySelector('#lesson').value);
