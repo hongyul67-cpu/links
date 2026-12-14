@@ -1521,6 +1521,19 @@
     return relatedReady;
   }
 
+  var worksheetAPI;
+  function loadWorksheetAPI() {
+    if(global.WorksheetSubmit)return Promise.resolve(global.WorksheetSubmit);
+    if(!worksheetAPI)worksheetAPI=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=new URL('worksheet-submit.js',relatedScript).href;
+      script.onload=()=>resolve(global.WorksheetSubmit);
+      script.onerror=()=>{worksheetAPI=null;reject(Error('제출 도구를 불러오지 못했습니다.'));};
+      document.head.append(script);
+    });
+    return worksheetAPI;
+  }
+
   function openSheet(studentLink) {
     if (mode !== 'lesson' || !deck[i] || $('bp-sheet')) return;
     var s = deck[i], id = materialId(s), key = location.pathname + '|' + id;
@@ -1532,11 +1545,11 @@
       '<button type="button" class="sheet-print">이 장 A4 인쇄</button>' +
       '<a class="sheet-link" target="_blank" rel="noopener">학생용 주소 열기</a></nav>' +
       '<div class="sheet-case"></div><label>내 답<textarea class="sheet-answer"></textarea></label>' +
-      '<label>근거로 짚은 곳<textarea class="sheet-evidence"></textarea></label><div class="sheet-related"></div>' +
+      '<label>근거로 짚은 곳<textarea class="sheet-evidence"></textarea></label><div class="sheet-submit"></div><div class="sheet-related"></div>' +
       '<p class="sheet-status" role="status"></p>';
     root.appendChild(dlg);
     function find(selector) { return dlg.querySelector(selector); }
-    find('.sheet-link').href = share.href;
+    if(!initialMaterial.has('rc'))find('.sheet-link').href = share.href;
     var content = find('.sheet-case');
     var drawingHost = $('bp-in');
     content.innerHTML = '<p class="sheet-caption"></p><h2 id="bp-sheet-title"></h2>' +
@@ -1575,6 +1588,24 @@
       try { sessionStorage.setItem(noteKey, JSON.stringify({answer:answer.value,evidence:evidence.value})); } catch (ignore) {}
     }
     answer.oninput = evidence.oninput = save;
+    const submission=find('.sheet-submit');
+    function connectSubmission(){
+      loadWorksheetAPI().then(api=>{
+        if(!dlg.isConnected)return;
+        find('.sheet-link').href=api.carry(share.href);
+        submission.replaceChildren();
+        api.mount(submission,()=>({
+          title:plainOf(s.t),unit:plainOf(s.u || opts.menu[curK].title),
+          course:global.ResultCollector?.config.tool || plainOf(opts.title),
+          fields:[{label:'내 답 · '+plainOf(reviewQuestion(s)),value:answer.value},
+                  {label:'근거로 짚은 곳',value:evidence.value}]
+        }));
+      }).catch(()=>{
+        const retry=document.createElement('button');retry.type='button';retry.textContent='활동지 제출 도구 다시 열기';
+        retry.onclick=connectSubmission;submission.replaceChildren(retry);
+      });
+    }
+    connectSubmission();
     find('.sheet-back').onclick = function () { dlg.close(); };
     dlg.addEventListener('close', function () { dlg.remove(); $('bp-sheet-button').focus(); });
     find('.sheet-print').onclick = function () {

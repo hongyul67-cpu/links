@@ -394,7 +394,21 @@
     return btn;
   }
 
-  function open(payload) {
+  function worksheetColumns(activity) {
+    // Apps Script의 appendRow가 학생의 수식 예시를 실행하지 않도록 텍스트로 기록한다.
+    function cell(value) {
+      const text=String(value==null?'':value);
+      return /^\s*=/.test(text) ? "'"+text : text;
+    }
+    const cols={'활동지 과목':cell(activity.course),'활동지 단원':cell(activity.unit),'활동지 장':cell(activity.title)};
+    activity.fields.forEach(function (field,i) {
+      cols['활동지 문항 '+(i+1)]=cell(field.label);
+      cols['활동지 응답 '+(i+1)]=cell(field.value);
+    });
+    return cols;
+  }
+
+  function open(payload,parentDialog) {
     payload = payload || {};
     injectCss();
     loadRubric();   // attach 를 안 쓰고 open 을 직접 부르는 도구를 위해 여기서도 미리 읽는다
@@ -442,6 +456,7 @@
       parts.push(esc(LB.correct || '정답') + ' <b>' + esc(payload.correct) + '/' + esc(payload.total) + '</b>');
     if (payload.durationSec !== undefined)
       parts.push('소요 <b>' + Math.round(payload.durationSec) + '초</b>');
+    if(payload.worksheet)parts.push('활동지 · '+esc(payload.worksheet.title));
     var summary = parts.length ? '<div class="rc-summary">' + parts.join(' · ') + '</div>' : '';
 
     var memoField = '';
@@ -459,7 +474,7 @@
         '<label><input type="checkbox" id="rc-agree"' + (agreed ? ' checked' : '') + '>' +
         '<span>개인정보 수집·이용에 동의합니다 <span style="color:#dc2626">(필수)</span></span></label>' +
         '<details><summary>무엇을 모으나요?</summary><ul>' +
-          '<li><b>항목</b> — ' + who.join('·') + ', 학습 결과(점수·틀린 문항·걸린 시간), 스스로 평가, 기기 종류</li>' +
+          '<li><b>항목</b> — ' + who.join('·') + (payload.worksheet?', 과목·단원·장, 활동지 문항과 내가 쓴 응답, 기기 종류':', 학습 결과(점수·틀린 문항·걸린 시간), 스스로 평가, 기기 종류') + '</li>' +
           '<li><b>목적</b> — 수업 중 학습 상태 확인과 평가·학교생활기록부 기록 참고</li>' +
           '<li><b>보관</b> — 담당 선생님의 구글 시트에만 저장, 해당 학년도가 끝나면 지웁니다</li>' +
           '<li><b>거부</b> — 동의하지 않아도 학습은 그대로 할 수 있어요. 결과 제출만 되지 않습니다</li>' +
@@ -494,7 +509,8 @@
         '<div class="rc-msg" id="rc-msg"></div>' +
       '</div>';
 
-    document.body.appendChild(ov);
+    var overlayHost=parentDialog && parentDialog.matches('dialog[open]') ? parentDialog : document.body;
+    overlayHost.appendChild(ov);
 
     var elNum = ov.querySelector('#rc-num');
     var elCls = ov.querySelector('#rc-cls');
@@ -515,7 +531,7 @@
 
     /* 루브릭이 늦게 로드돼도 창은 먼저 뜨므로, 준비되면 그때 자기평가 줄을 끼워 넣는다. */
     loadRubric().then(function (rb) {
-      var J = judge(rb, payload);
+      var J = payload.worksheet ? null : judge(rb, payload);
       var wrap = ov.querySelector('#rc-self-wrap');
       if (!J || !wrap) return;
       wrap.innerHTML =
@@ -539,6 +555,9 @@
 
     function close() { if (ov.parentNode) ov.parentNode.removeChild(ov); }
 
+    ov.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
+    });
     ov.querySelector('#rc-cancel').addEventListener('click', close);
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
 
@@ -568,7 +587,7 @@
       elMsg.textContent = '전송 중…';
 
       loadRubric().then(function (rb) {
-        var J = judge(rb, payload);   // 루브릭이 없거나 이 활동에 맞는 평가요소가 없으면 null
+        var J = payload.worksheet ? null : judge(rb, payload);   // 루브릭이 없거나 이 활동에 맞는 평가요소가 없으면 null
 
         var body = {
           tool: CFG.tool,
@@ -601,10 +620,10 @@
           })(),
           selfGap: (J && selfPick) ? selfGap(selfPick, J.level) : '',
           retryNote: retryNote(payload.retry),        // 첫 시도 / 재도전 2회 / 반복 연습 n회(3회~)
-          cols: J ? J.cols : null,                    // 도구별 [평가] 열 → 수준
+          cols: payload.worksheet ? worksheetColumns(payload.worksheet) : (J ? J.cols : null),                    // 도구별 [평가] 열 → 수준
           // 생기부(세특) 작성용 — 학생 입력 없이 활동·성취·태도로 자동 생성
-          keywords: J ? rubricKeywords(rb, J, payload) : autoKeywords(payload),
-          draft: J ? rubricDraft(rb, J, payload) : autoDraft(payload),
+          keywords: payload.worksheet ? '' : (J ? rubricKeywords(rb, J, payload) : autoKeywords(payload)),
+          draft: payload.worksheet ? '' : (J ? rubricDraft(rb, J, payload) : autoDraft(payload)),
           ua: navigator.userAgent,
           secret: CFG.secret
         };
@@ -616,12 +635,18 @@
           body: JSON.stringify(body)
         });
       })
-        .then(function (r) { return r.json().catch(function () { return { ok: true }; }); })
+        .then(function (r) {
+          if(!payload.worksheet)return r.json().catch(function(){return {ok:true};});
+          if(!r.ok)throw new Error('수집 서버 응답 '+r.status);
+          return r.json().catch(function(){throw new Error('시트 저장 확인을 받지 못했습니다.');});
+        })
         .then(function (res) {
           if (res && res.ok === false) throw new Error(res.error || '서버 오류');
+          if (payload.worksheet && (!res || res.ok !== true))throw new Error('시트에 저장됐는지 확인해 주세요.');
           saveLast({ cls: cls, num: numV, name: nameV, grade: gradeV, dept: deptV });
           elMsg.className = 'rc-msg ok';
           elMsg.textContent = '✔ 제출 완료!';
+          if(payload.worksheet && typeof payload.onSubmitted==='function')payload.onSubmitted();
           setTimeout(close, 1200);
         })
         .catch(function (err) {
@@ -753,7 +778,7 @@
   function preview(payload) {
     payload = payload || {};
     return loadRubric().then(function (rb) {
-      var J = judge(rb, payload);
+      var J = payload.worksheet ? null : judge(rb, payload);
       var r = {
         루브릭: rb ? (rb.code || '(code 없음)') + ' / ' + (rb.tool || '') : '없음 (공용 문장 사용)',
         평가요소: J ? J.names : '(해당 없음)',
@@ -770,7 +795,7 @@
   }
 
   window.ResultCollector = {
-    open: open, attach: attach, hasEndpoint: hasEndpoint, bumpTry: bumpTry, config: CFG,
+    supportsWorksheet: true, open: open, attach: attach, hasEndpoint: hasEndpoint, bumpTry: bumpTry, config: CFG,
     __preview: preview, __rubric: loadRubric
   };
 })();

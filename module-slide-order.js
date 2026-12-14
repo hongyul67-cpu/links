@@ -21,6 +21,19 @@
   const next = control('#next', /^(?:▶\s*)?다음\s*(장|슬라이드)?/);
   if (!prev || !next) return;
 
+  let activityReady;
+  function activity() {
+    if (window.SlideActivity) return Promise.resolve(window.SlideActivity);
+    if (!activityReady) activityReady=new Promise((resolve,reject)=>{
+      const url=new URL('slide-activity.js',base).href;
+      const existing=[...document.scripts].find(s=>s.src.split('?')[0]===url);
+      const s=existing || el('script');
+      s.addEventListener('load',()=>resolve(window.SlideActivity),{once:true});
+      s.addEventListener('error',()=>{activityReady=null;reject(new Error('활동지 도구를 불러오지 못했습니다.'));},{once:true});
+      if (!existing) {s.src=url;document.head.append(s);}
+    });
+    return activityReady;
+  }
   function current() {
     const slide = [...box.querySelectorAll(':scope > article, .slide')].find(visible) || box;
     const head = [...slide.querySelectorAll('h3,h4,[id$="Title"],[id$="title"],.slide-title,h1')].find(h => visible(h) && label(h));
@@ -76,7 +89,7 @@
     if (rail) url.searchParams.set('lesson',rail.querySelector('#lesson').value);
     url.searchParams.set('module-stage',String(index+1));
     if (pane) url.searchParams.set('module-pane',pane);
-    return url.href;
+    return window.WorksheetSubmit?.carry(url) || url.href;
   }
   function link(text, href) {
     const a = el('a', text); a.href = href; return a;
@@ -132,21 +145,19 @@
     const questions = [question || '이 장의 설명을 보고 무엇을 알 수 있나요?', '답의 근거가 된 그림·문장·표의 위치와 내용을 적으세요.'];
     const materialLinks = [...document.querySelectorAll('a[href]')].filter(a=>/학습지|유인물|짝 실습/.test(label(a)) && !a.closest('.lnav,.slide-activity-nav,.slide-related')).slice(0,6);
     const items = materialLinks.map(a=>({label:label(a),url:a.href}));
-    function show() {
-      window.SlideActivity.view({title,source,questions,items,url:address(index),key:'module/'+location.pathname+'/'+title},pane);
-    }
-    if (window.SlideActivity?.view) { show();return; }
-    const s=el('script');s.src=new URL('slide-activity.js',base).href;
-    s.onload=()=>{if (window.SlideActivity?.view) show();};document.head.append(s);
+    const unit=rail?.querySelector('#lesson')?.selectedOptions[0]?.textContent || box.getAttribute('aria-label') || undefined;
+    const course=rail ? '철도 환승 설계실(선택 실습)' : label(box.querySelector('.lesson-head a[href]')).replace(/\s*홈$/,'') || undefined;
+    activity().then(api=>api.view({title,source,questions,items,unit,course,url:address(index),key:'module/'+location.pathname+'/'+title},pane))
+      .catch(()=>{launcher.after(el('p','활동지를 불러오지 못했습니다. 인터넷 연결을 확인하고 다시 여세요.'));});
   }
   function openPane(index,pane) {
     const area=current().slide;
-    const links = [...area.querySelectorAll('.slide-activity-nav a'), ...box.querySelectorAll('.slide-activity-nav a')];
+    const links = [...area.querySelectorAll('.slide-activity-nav a[href]'), ...box.querySelectorAll('.slide-activity-nav a[href]')];
     const native=links.find(a=>visible(a) && a.closest('.slide-activity-nav').dataset.slideActivityTitle === current().title && new URL(a.href).searchParams.get('activity')===pane);
     if (native) {
       const url=new URL(native.href);
       url.searchParams.set('module-return',String(index+1));
-      location.replace(url.href);
+      location.replace(window.WorksheetSubmit?.carry(url) || url.href);
     } else fallbackMaterials(index,pane);
   }
   function ready() {
@@ -170,6 +181,10 @@
     const observer=new MutationObserver(()=>{ if(ready()) observer.disconnect(); });
     observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style']});
   }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start,{once:true});
-  else start();
+  function boot() {
+    if (!query.has('rc') || window.WorksheetSubmit) { start();return; }
+    activity().then(api=>api.submission()).then(start,start);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
 })();
