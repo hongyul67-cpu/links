@@ -92,22 +92,54 @@
   var relatedScript = new URL('slide-related.js', (document.currentScript && document.currentScript.src) || location.href).href;
   var relatedReady, initialMaterial = new URLSearchParams(location.search);
   var studentEntry = initialMaterial.has('bp-sheet');
+  var wantsOrder = initialMaterial.get('bp-order') === '1', orderViewReady;
   function showEntryHint() {
-    if ((!initialMaterial.has('bp-sheet') && !initialMaterial.has('bp-slide')) || document.getElementById('bp-entry-hint')) return;
+    if ((!initialMaterial.has('bp-sheet') && !initialMaterial.has('bp-slide') && !wantsOrder) || document.getElementById('bp-entry-hint')) return;
     var hint = document.createElement('aside');
     hint.id = 'bp-entry-hint'; hint.setAttribute('role','status');
     hint.style.cssText = 'padding:10px 16px;background:#eaf2fc;color:#163859;font:16px/1.5 system-ui';
-    hint.textContent = '과목의 수업 슬라이드를 열면 선택한 장으로 이동합니다. 잠금 화면이 있으면 기존 수업 코드로 먼저 여세요.';
+    hint.textContent = wantsOrder ? '교사용 수업 슬라이드를 열면 이 자료의 실제 장 순서가 표시됩니다. 잠긴 과목은 기존 수업 코드로 여세요.' : '과목의 수업 슬라이드를 열면 선택한 장으로 이동합니다. 잠금 화면이 있으면 기존 수업 코드로 먼저 여세요.';
     document.body.prepend(hint);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',showEntryHint,{once:true});
   else showEntryHint();
+
+  // 수업 목차로 들어온 경우에도 과목 자체가 노출한 정상 수업 버튼을 사용한다.
+  if (wantsOrder) {
+    const tried = new WeakSet();
+    let observer, timer, attempts = 0;
+    function stopWatching() { clearTimeout(timer); if (observer) observer.disconnect(); }
+    function enterNativeMenu() {
+      if (!wantsOrder || attempts >= 4) {stopWatching();return;}
+      const shown = el => el && !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+      const blockers = [...document.querySelectorAll('dialog[open],[aria-modal="true"],#lock,#lockScreen,#gateScreen')].filter(shown);
+      const candidates = [...document.querySelectorAll('button,a,[role="button"],[onclick],[data-ch="slides"]')];
+      const button = candidates.find(el=>{
+        if (tried.has(el) || !shown(el) || el.closest('#bp,#bp-menu,#bp-sheet') || blockers.some(g=>!g.contains(el))) return false;
+        const label = (el.querySelector('.tt,.dept-title') || el).textContent.trim();
+        if (el.tagName==='A' && el.hasAttribute('href') && !/^#|^javascript:/i.test(el.getAttribute('href'))) return false;
+        return el.matches('[data-ch="slides"],[data-a="slide"],[data-view="board"],#openBoard') ||
+          (/수업\s*(?:용\s*)?슬라이드|교사용\s*슬라이드|강의\s*슬라이드|수업\s*전자칠판/.test(label) && !/형성평가/.test(label));
+      });
+      if(button){tried.add(button);attempts++;button.click();}
+      if(!wantsOrder)stopWatching();
+    }
+    function schedule() {clearTimeout(timer);timer=setTimeout(enterNativeMenu,100);}
+    function watch() {
+      observer=new MutationObserver(schedule);
+      observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class','style','disabled']});
+      schedule();
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch,{once:true});else watch();
+    addEventListener('pagehide',stopWatching,{once:true});
+  }
 
   var CSS = [
     '#bp{position:fixed;inset:0;z-index:99000;display:flex;flex-direction:column;',
     '  background:#f6f7fb;color:#2b2f3a;font-family:"Malgun Gothic","맑은 고딕",system-ui,sans-serif;',
     '  line-height:1.5;-webkit-tap-highlight-color:transparent}',
     '#bp[hidden]{display:none!important}',
+    '#bp-order-menu{cursor:pointer;background:#205663;color:white;border:0;border-radius:6px;font:700 16px/1.4 system-ui;padding:9px 18px}#bp #bp-order-head{cursor:pointer;flex-shrink:0;background:#e6f0f0;color:#1c474d;border:1px solid #91aeb0;border-radius:5px;font:600 clamp(12px,1.1vw,16px)/1.3 system-ui;padding:5px 8px}#bp-order-menu[hidden],#bp-order-head[hidden]{display:none!important}' +
     '#bp #bp-sheet-button,#bp-sheet button,#bp-sheet .sheet-link{padding:.55em .8em;border:1px solid #62769b;border-radius:6px;background:white;color:#1f4272;font:inherit;cursor:pointer}',
     '#bp-sheet-button{font-size:clamp(12px,1.2vw,18px)!important;flex-shrink:0}#bp-sheet-button[hidden]{display:none!important}',
     '#bp-sheet{width:min(50rem,94vw);max-height:90dvh;margin:auto;border:1px solid #61718a;border-radius:10px;padding:clamp(14px,3vw,28px);background:white;color:#202938;font:16px/1.55 system-ui,sans-serif;overflow:auto}',
@@ -480,6 +512,7 @@
     root.innerHTML =
       '<div id="bp-head">' +
         '<div style="flex:1;min-width:0"><div id="bp-u"></div><div id="bp-t"></div></div>' +
+        '<button type="button" id="bp-order-head" hidden>수업 목차</button>' +
         '<button type="button" id="bp-sheet-button" hidden>이 장의 활동지</button>' +
         '<div id="bp-i"></div>' +
       '</div>' +
@@ -487,6 +520,7 @@
       BAR_HTML;
     document.body.appendChild(root);
     $('bp-sheet-button').onclick = function () { openSheet(false); };
+    $('bp-order-head').onclick = showCourseOrder;
 
     var extra = document.createElement('div');
     extra.innerHTML =
@@ -530,7 +564,7 @@
         '<div id="bp-zwrap" tabindex="0"><div id="bp-zin"></div></div>' +
       '</div>' +
 
-      '<div id="bp-menu"><h1></h1><p></p><div id="bp-grid"></div>' +
+      '<div id="bp-menu"><h1></h1><p></p><button type="button" id="bp-order-menu">수업 순서 한눈에 · 장별 활동지</button><div id="bp-grid"></div>' +
         '<div id="bp-mrow"><button type="button" id="bp-close">← 뒤로</button>' +
         '<button type="button" id="bp-mprint" hidden title="학생용 활동지 / 교사용을 인쇄하거나 PDF 로 저장">🖨️ 슬라이드 인쇄</button></div></div>';
     while (extra.firstChild) document.body.appendChild(extra.firstChild);
@@ -751,6 +785,7 @@
     if (window.ResizeObserver) new ResizeObserver(relayout).observe($('bp-bar'));
 
     document.addEventListener('keydown', function (e) {
+      if (document.querySelector('#bp-order-dialog[open]')) return;
       if (!root || root.hidden) return;
       if ($('bp-sheet')) return;
       if ($('bp-pd')) return;                 /* 인쇄 창이 떠 있으면 그 창이 키를 받는다 */
@@ -1413,7 +1448,7 @@
   /* 링크에는 장의 식별자만 보낸다. 잠긴 도구는 기존 인증을 거쳐 open()을 호출해야 원고가 생긴다. */
   function materialId(s) {
     if (s.materialId) return String(s.materialId);
-    var name = [opts.title, s.u, s.t].join('|'), hash = 2166136261;
+    var name = [s.materialScope || opts.title, s.u, s.t].join('|'), hash = 2166136261;
     for (var n = 0; n < name.length; n++) hash = Math.imul(hash ^ name.charCodeAt(n), 16777619);
     return 's-' + (hash >>> 0).toString(36);
   }
@@ -1462,9 +1497,9 @@
     function find(selector) { return dlg.querySelector(selector); }
     find('.sheet-link').href = share.href;
     var content = find('.sheet-case');
-    var shown = $('bp-in').querySelector('.bp-fig');
+    var drawingHost = $('bp-in');
     content.innerHTML = '<p class="sheet-caption"></p><h2 id="bp-sheet-title"></h2>' +
-      (shown ? shown.outerHTML : figHtml(s)) + (s.cap ? '<p class="sheet-caption">'+s.cap+'</p>' : '') +
+      '<div class="sheet-source-figure"></div>' + (s.cap ? '<p class="sheet-caption">'+s.cap+'</p>' : '') +
       '<ul>'+(s.pts || []).map(function (p) { return '<li>'+String(p).replace(/\{\{([\s\S]+?)\}\}/g,'<b>$1</b>')+'</li>'; }).join('') +
       '</ul><h3>같이 복습하자</h3><div class="sheet-prompt">'+reviewQuestion(s)+'</div>';
     content.querySelector('h2').textContent = plainOf(s.t || '');
@@ -1473,6 +1508,22 @@
     content.querySelectorAll('button,input,textarea').forEach(function (el) { el.remove(); });
     content.querySelectorAll('a').forEach(function (el) { el.replaceWith(document.createTextNode(el.textContent)); });
     content.querySelectorAll('li').forEach(function (el) { if (!el.textContent.replace(/[\s·]/g,'')) el.remove(); });
+    // 원래 수업 화면에서 나중에 그리는 SVG와 인증 뒤 채워지는 이미지 주소도 같은 장에 반영한다.
+    var sheetFigure = find('.sheet-source-figure'), previousFigure;
+    function refreshFigure() {
+      var shown = drawingHost.querySelector('.bp-fig');
+      var source = shown ? shown.outerHTML : figHtml(s);
+      if (previousFigure === source) return;
+      previousFigure = source;
+      sheetFigure.innerHTML = source;
+      unlockTeaching(sheetFigure);
+      sheetFigure.querySelectorAll('button,input,textarea').forEach(function (el) { el.remove(); });
+      sheetFigure.querySelectorAll('a').forEach(function (el) { el.replaceWith(document.createTextNode(el.textContent)); });
+    }
+    refreshFigure();
+    var figureObserver = new MutationObserver(refreshFigure);
+    figureObserver.observe(drawingHost,{subtree:true,childList:true,attributes:true,characterData:true});
+    dlg.addEventListener('close',function () { figureObserver.disconnect(); },{once:true});
     var answer = find('.sheet-answer'), evidence = find('.sheet-evidence');
     var noteKey = 'bp-student-sheet:' + key;
     try {
@@ -1486,6 +1537,7 @@
     find('.sheet-back').onclick = function () { dlg.close(); };
     dlg.addEventListener('close', function () { dlg.remove(); $('bp-sheet-button').focus(); });
     find('.sheet-print').onclick = function () {
+      refreshFigure();
       var body = content.innerHTML + '<p><b>내 답</b></p><div class="sheet-printed">'+esc(answer.value)+'</div>' +
         '<p><b>근거로 짚은 곳</b></p><div class="sheet-printed">'+esc(evidence.value)+'</div>';
       printBuild({range:'cur',per:1,who:true,teacher:false,sheet:body}).catch(function () {
@@ -1605,6 +1657,48 @@
   }
 
   /* ═════════ 열고 닫기 ═════════ */
+  function actualOrder() {
+    const menus = opts.menu.map((item,k)=>({item,k,run:item.run || {}}))
+      .filter(x=>(x.run.kind || 'lesson')==='lesson' && Array.isArray(x.run.deck) && x.run.deck.length);
+    const whole = menus.filter(x=>/전체|모든 장|모두 이어/.test(x.item.title || ''))
+      .sort((a,b)=>b.run.deck.length-a.run.deck.length)[0];
+    const sources = whole ? [whole,...menus.filter(x=>x!==whole)] : menus;
+    const groups = [], used = new Map();
+    let number = 0;
+    for(const {item,k,run} of sources) {
+      const seen = new Map();
+      run.deck.forEach((s,at)=>{
+        const signature = JSON.stringify([materialId(s),s.u,s.t,s.ask,s.cap,s.pts,s.fig,s.ansq]);
+        const occurrence = 1 + (seen.get(signature) || 0);
+        seen.set(signature,occurrence);
+        if(occurrence<=(used.get(signature)||0))return;
+        const unit = plainOf(s.u || item.title || '수업');
+        let group=groups[groups.length-1];
+        if(!group || group.name!==unit){group={name:unit,items:[]};groups.push(group);}
+        group.items.push({slide:s,k,at,number:++number,title:plainOf(s.t || s.title || s.ask || ('수업 '+number))});
+      });
+      seen.forEach((n,key)=>used.set(key,Math.max(n,used.get(key)||0)));
+    }
+    return groups;
+  }
+
+  function showCourseOrder() {
+    if (!orderViewReady) {
+      orderViewReady=global.BoardOrderView ? Promise.resolve() : new Promise((ok,bad)=>{
+        const script=document.createElement('script');
+        script.src=new URL('board-order.js',relatedScript).href;script.onload=ok;script.onerror=bad;document.head.append(script);
+      });
+    }
+    orderViewReady.then(()=>{
+      const groups=actualOrder();
+      if (!groups.length || root.hidden) return;
+      global.BoardOrderView.open({title:plainOf(opts.title || '교사용 슬라이드'),groups,
+        active:mode==='lesson' && curK>=0 ? deck[i] : null,student:studentEntry,
+        onChoose:(row,sheet)=>{start(row.k,row.at);if(sheet)openSheet(true);}
+      });
+    }).catch(()=>{orderViewReady=null;const b=$('bp-order-menu');b.textContent='목차 다시 열기';});
+  }
+
   function withAssessmentMenus(menu) {
     var entries = menu.slice(), units = new Map();
     menu.forEach(function (m) {
@@ -1641,7 +1735,7 @@
     root.hidden = false;
     document.body.classList.add('bp-open');
     $('bp-menu').querySelector('h1').textContent = opts.title || '📽️ 수업 슬라이드';
-    var hasLessons = opts.menu.some(function (m) { return (m.run || {}).kind === 'lesson'; });
+    var hasLessons = opts.menu.some(function (m) { const r=m.run || {}; return (r.kind || 'lesson') === 'lesson' && Array.isArray(r.deck) && r.deck.length; });
     $('bp-menu').querySelector('p').innerHTML = hasLessons ?
       '단원을 골라 그림을 설명하고 <b>같이 복습하자</b>를 누르세요.' +
       (opts.menu.some(function (m) { return m.run && m.run.kind === 'assessment'; }) ?
@@ -1652,15 +1746,22 @@
         '<div class="tt">' + esc(m.title) + (m.run && m.run.kind === 'lesson' ? ' · 설명과 복습' : '') + '</div>' +
         (m.desc ? '<div class="ds">' + m.desc + '</div>' : '') + '</button>';
     }).join('');
+    $('bp-order-menu').hidden = $('bp-order-head').hidden = !hasLessons;
+    $('bp-order-menu').onclick = showCourseOrder;
     curK = -1;
     $('bp-mprint').hidden = !printDecks().length;
     fit();
     menu();
-    openLinkedSheet();
+    if (wantsOrder) {
+      wantsOrder=false;initialMaterial.delete('bp-slide');initialMaterial.delete('bp-sheet');
+      const entryHint=$('bp-entry-hint');if(entryHint)entryHint.remove();
+      queueMicrotask(showCourseOrder);
+    } else openLinkedSheet();
   }
 
   function close() {
     if (!root) return;
+    if ($('bp-order-dialog')) $('bp-order-dialog').close();
     if ($('bp-sheet')) $('bp-sheet').close();
     if (tmId) { clearInterval(tmId); tmId = null; }
     setTool('none');
