@@ -509,6 +509,8 @@
         '<div class="rc-msg" id="rc-msg"></div>' +
       '</div>';
 
+    // 일부 도구는 open의 첫 인수만 전달한다. 장별 활동지가 열려 있으면 그 안에 제출창을 둔다.
+    if (!parentDialog && payload.worksheet) parentDialog = document.querySelector('dialog#bp-sheet[open]');
     var overlayHost=parentDialog && parentDialog.matches('dialog[open]') ? parentDialog : document.body;
     overlayHost.appendChild(ov);
 
