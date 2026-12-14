@@ -272,7 +272,7 @@
     slugs.forEach(function (s) { data.courses[s].l.forEach(function (it) { pages[homePath(it.p.split('#')[0])] = 1; }); });
     var here = homePath(decodeURIComponent(location.pathname));
     function isOld(a) {
-      if (a.closest('.lbox,.lnav')) return false;
+      if (a.closest('.lbox,.lnav,.slide-related,.slide-activity-nav,#bp-sheet .sheet-related')) return false;
       try {
         var u = new URL(a.getAttribute('href'), location.href), p = homePath(decodeURIComponent(u.pathname));
         if (u.host !== location.host && u.hostname !== 'hongyul67-cpu.github.io') return false;
