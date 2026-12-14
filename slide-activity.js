@@ -22,6 +22,7 @@
   }
   function view(cfg,pane) {
     const main=make('main'),nav=make('nav'),source=make('section');
+    main.id='slide-activity-record';
     nav.append(link('설명하던 장으로',address(cfg.url,null)),button('A4 인쇄',()=>window.print()));
     main.append(nav,make('h1',cfg.title),make('p',pane==='paper'?'반 __________ 번호 ______ 이름 __________ 짝 __________':'같은 자료를 보고 짝과 근거를 확인하세요.'));
     source.setAttribute('aria-label','설명 장의 자료');
@@ -43,7 +44,7 @@
       if(fields.some(field=>!field.value.trim())){status.textContent='각 칸에 답과 근거를 적은 뒤 짝에게 넘겨 주세요.';return;}
       status.textContent='확인했습니다. 짝과 어떤 표기·값을 대조했는지 서로 말해 보세요.';
     }),status);
-    const printStyle=make('style','@page{size:A4;margin:12mm}');document.head.append(printStyle);
+    const printStyle=make('style','@page{size:A4;margin:12mm}@media print{body.slide-activity-page #slide-activity-record > :is(h1,p:not([role]),section){display:block!important}}');document.head.append(printStyle);
     document.title=cfg.title+' · 이 장의 활동지';
     document.body.className='slide-activity-page';document.body.replaceChildren(main);
     related({key:cfg.key,items:cfg.items,editable:false},main);
