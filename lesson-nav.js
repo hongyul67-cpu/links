@@ -450,6 +450,11 @@
   window.LessonNav = {find: find, start: start, base: base, boxHtml: boxHtml};
 
   function boot() {
+    if (document.getElementById('slides') && !document.querySelector('script[data-module-order]')) {
+      var order = document.createElement('script');
+      order.src = base + 'module-slide-order.js'; order.dataset.moduleOrder = '1';
+      document.head.appendChild(order);
+    }
     if (window.LESSON_NAV_DATA) return start();
     var s = document.createElement('script');
     s.src = base + 'lesson-nav-data.js';
