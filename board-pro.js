@@ -235,6 +235,9 @@
     '.bp-bl{display:inline-block;min-width:3.4em;padding:0 .35em;margin:0 .12em;border-radius:6px;',
     '  background:#dfe7ff;border-bottom:2px solid #4a7dff;color:transparent;cursor:pointer;',
     '  font-weight:800;user-select:none}',
+    '.bp-bl[role="button"]{min-height:1.15em;vertical-align:baseline}.bp-bl:not(.on)>.bp-answer{display:none!important}',
+    '.bp-find-label{font-weight:750;color:#213e6c;margin:.25em 0 0;font-size:clamp(13px,1vw,18px)}',
+    '#bp-sheet .ps-bl{min-height:1.2em;vertical-align:text-bottom;cursor:text}',
     '.bp-bl:focus{outline:2px solid #4a7dff;outline-offset:1px}',
     '.bp-bl.on{background:rgba(74,125,255,.12);color:#1f4fd6;border-bottom-color:#4a7dff;cursor:default}',
 
@@ -490,8 +493,49 @@
      빈칸 안의 글자만 esc 한다. */
   function blanks(p) {
     return String(p == null ? '' : p).replace(/\{\{([\s\S]+?)\}\}/g, function (_, a) {
-      return '<span class="bp-bl" tabindex="0" role="button" title="눌러서 답 보기">' + esc(a) + '</span>';
+      return '<span class="bp-bl" tabindex="0" role="button" aria-expanded="false" aria-label="빈칸 답 보기" title="눌러서 답 보기"><span class="bp-answer">' + esc(a) + '</span></span>';
     });
+  }
+
+  function revealBlank(blank) {
+    blank.classList.add('on');
+    blank.setAttribute('aria-expanded','true');
+    blank.setAttribute('aria-label',plainOf(blank.innerHTML));
+  }
+
+  // 원고의 {{답}}만 찾기 문제로 쓴다. 일반 굵은 글씨와 그림 속 설명은 그대로 둔다.
+  function learningPoints(s, sourceDeck) {
+    const points=s.pts || [];
+    const marked=p=>/\{\{[\s\S]+?\}\}/.test(p);
+    const practice=points.filter(marked);
+    const explanation=points.filter(p=>!marked(p));
+    // 3D 이론 등에는 차시 정리 장에만 빈칸이 있다. 현재 설명에 문장 속 모든 단어가
+    // 실제로 나오는 원래 문항 한 개만 같은 단원의 정리에서 가져온다.
+    if (!practice.length && points.length && s.u && !/학습목표|확인 퀴즈|과제/.test(s.t || '')) {
+      const summary=sourceDeck.find(item=>item!==s && item.u===s.u && /오늘의 정리/.test(item.t || ''));
+      if(summary){
+        const shown=plainOf([s.t,...points].join(' ')).toLowerCase();
+        const match=(summary.pts || []).find(line=>{
+          if(!marked(line))return false;
+          const words=plainOf(line).toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+          return words.length>=3 && words.every(word=>shown.includes(word));
+        });
+        if(match)practice.push(match);
+      }
+    }
+    // 정리 장에 빈칸 문장만 있으면 원래 도입 발문을 설명 위에 남긴다.
+    if(practice.length && !explanation.length && !s.cap && !s.svg && !s.img && !s.fig && s.ask && !marked(s.ask))explanation.push(s.ask);
+    return {explanation,practice};
+  }
+
+  function pointsHTML(s, format, listClass, sourceDeck) {
+    const parts=learningPoints(s,sourceDeck || deck);
+    function list(items,renderPoint) {
+      if(!items.length)return '';
+      return '<ul class="'+listClass+'">'+items.map(p=>'<li>'+renderPoint(p)+'</li>').join('')+'</ul>';
+    }
+    return list(parts.explanation,p=>p)+(parts.practice.length?
+      '<p class="bp-find-label">함께 찾아볼 빈칸</p>'+list(parts.practice,format):'');
   }
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -710,7 +754,7 @@
       if (!e.target.closest) return;
       if (chooseAnswer(e.target)) return;
       var bl = e.target.closest('.bp-bl');
-      if (bl) { bl.classList.add('on'); return; }
+      if (bl) { revealBlank(bl); return; }
       if (e.target.closest('.bp-fig')) zoomOpen();
     });
 
@@ -722,13 +766,13 @@
       if (z) { zoomSet(+z.dataset.z === 0 ? ZBASE : zi + (+z.dataset.z)); return; }
       var bl = e.target.closest('.bp-bl');
       if (bl && !bl.classList.contains('on')) {
-        bl.classList.add('on');
+        revealBlank(bl);
         /* 복사본에서 열었으면 밑의 슬라이드도 같이 열어 둔다 —
            닫았는데 답이 다시 가려져 있으면 수업이 엉킨다. 순서로 짝짓는다. */
         var zs = $('bp-zin').querySelectorAll('.bp-bl');
         var os = $('bp-in').querySelectorAll('.bp-bl');
         for (var k = 0; k < zs.length; k++)
-          if (zs[k] === bl && os[k]) { os[k].classList.add('on'); break; }
+          if (zs[k] === bl && os[k]) { revealBlank(os[k]); break; }
       }
     });
 
@@ -793,6 +837,8 @@
         if (e.key === 'Escape') close();
         return;
       }
+      var bl = e.target && e.target.closest && e.target.closest('.bp-bl[role="button"]');
+      if (bl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bl.click(); return; }
       /* 크게 보기 창이 열려 있으면 그 창의 키만 받는다 —
          뒤에 가려 있는 슬라이드가 넘어가 버리면 닫았을 때 다른 장이 나온다. */
       if ($('bp-ovz').classList.contains('on')) {
@@ -801,9 +847,6 @@
         else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomSet(zi - 1); }
         return;
       }
-      /* 빈칸에 초점이 있으면 Enter·스페이스는 빈칸 여는 데 쓴다 */
-      var bl = e.target && e.target.closest && e.target.closest('.bp-bl');
-      if (bl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); bl.classList.add('on'); return; }
       var k = e.key;
       if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); act('step-or-next'); }
       else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); act('prev'); }
@@ -842,7 +885,7 @@
          CSS(#bp-in:has(.bp-bl:not(.on)))가 저절로 걷는다. 크게 보기 창이 열려 있으면 그 복사본도 같이. */
       ['bp-in', 'bp-zin'].forEach(function (id) {
         var box = $(id); if (!box) return;
-        Array.prototype.forEach.call(box.querySelectorAll('.bp-bl:not(.on)'), function (b) { b.classList.add('on'); });
+        Array.prototype.forEach.call(box.querySelectorAll('.bp-bl:not(.on)'), revealBlank);
       });
     }
     else if (a === 'curtain') {
@@ -1118,9 +1161,7 @@
       inn.innerHTML =
         figHtml(s) +
         (s.cap ? '<div class="bp-cap">' + s.cap + '</div>' : '') +
-        '<ul class="bp-pts">' + (s.pts || []).map(function (p) {
-          return '<li>' + blanks(p) + '</li>';
-        }).join('') + '</ul>' +
+        pointsHTML(s, blanks, 'bp-pts') +
         (step >= 1 ? '<div class="bp-ask"><b>같이 복습하자</b> · ' + reviewQuestion(s) + '</div>' : '') +
         (step >= 2 ? '<div class="bp-exp"><b>함께 확인할 근거</b><br>' + reviewReason(s) + '</div>' : '');
       unlockTeaching(inn);
@@ -1189,7 +1230,7 @@
       if (nx === null) return;
       var opened = Array.from($('bp-in').querySelectorAll('.bp-bl'), function (bl) { return bl.classList.contains('on'); });
       step = nx; render();
-      $('bp-in').querySelectorAll('.bp-bl').forEach(function (bl, index) { if (opened[index]) bl.classList.add('on'); });
+      $('bp-in').querySelectorAll('.bp-bl').forEach(function (bl, index) { if (opened[index]) revealBlank(bl); });
       if ($('bp-ovz').classList.contains('on')) zoomFill();
       return;
     }
@@ -1347,7 +1388,7 @@
     return { html: tp.innerHTML, n: n };
   }
 
-  function slidePrint(s, n, kind, c) {
+  function slidePrint(s, n, kind, c, sourceDeck) {
     var T = c.teacher, h;
     if (kind === 'quiz' || kind === 'assessment') {
       h = '<div class="ps-h"><span class="ps-n">' + n + '</span>' +
@@ -1366,7 +1407,7 @@
     h = '<div class="ps-h"><span class="ps-n">' + n + '</span>' +
         (s.u ? '<span class="ps-u">' + esc(plainOf(s.u)) + '</span>' : '') + '<b>' + (s.t || '') + '</b></div>' +
       '<div id="bp-in" class="ps-in">' + fig +
-      ((s.pts || []).length ? '<ul class="ps-pts">' + s.pts.map(function (p) { return '<li>' + blanksPrint(p, T) + '</li>'; }).join('') + '</ul>' : '') +
+      pointsHTML(s, function (p) { return blanksPrint(p,T); }, 'ps-pts', sourceDeck) +
       (c.ask ? '<div class="ps-ask"><b>같이 복습하자</b> · ' + reviewQuestion(s) + (T ? '' : '<div class="ps-lines"></div>') + '</div>' : '') +
       reason + '</div>';
     return { html: unlockedHtml(h), masked: 0 };
@@ -1500,14 +1541,14 @@
     var drawingHost = $('bp-in');
     content.innerHTML = '<p class="sheet-caption"></p><h2 id="bp-sheet-title"></h2>' +
       '<div class="sheet-source-figure"></div>' + (s.cap ? '<p class="sheet-caption">'+s.cap+'</p>' : '') +
-      '<ul>'+(s.pts || []).map(function (p) { return '<li>'+String(p).replace(/\{\{([\s\S]+?)\}\}/g,'<b>$1</b>')+'</li>'; }).join('') +
-      '</ul><h3>같이 복습하자</h3><div class="sheet-prompt">'+reviewQuestion(s)+'</div>';
+      pointsHTML(s, function (p) { return blanksPrint(p,false); }, 'sheet-points') +
+      '<h3>같이 복습하자</h3><div class="sheet-prompt">'+reviewQuestion(s)+'</div>';
     content.querySelector('h2').textContent = plainOf(s.t || '');
     content.querySelector('p').textContent = plainOf(s.u || opts.menu[curK].title);
     unlockTeaching(content);
     content.querySelectorAll('button,input,textarea').forEach(function (el) { el.remove(); });
     content.querySelectorAll('a').forEach(function (el) { el.replaceWith(document.createTextNode(el.textContent)); });
-    content.querySelectorAll('li').forEach(function (el) { if (!el.textContent.replace(/[\s·]/g,'')) el.remove(); });
+    content.querySelectorAll('li').forEach(function (el) { if (!el.textContent.replace(/[\s·]/g,'') && !el.querySelector('.ps-bl')) el.remove(); });
     // 원래 수업 화면에서 나중에 그리는 SVG와 인증 뒤 채워지는 이미지 주소도 같은 장에 반영한다.
     var sheetFigure = find('.sheet-source-figure'), previousFigure;
     function refreshFigure() {
@@ -1574,10 +1615,11 @@
       list = r.deck.map(function (s, k) { return { s: s, n: k + 1, kind: r.kind || 'lesson' }; });
       rng = plainOf(m.title);
     }
+    var sourceDeck = c.range === 'cur' ? deck : opts.menu[+c.range].run.deck;
     var T = c.teacher, masked = 0;
     var sl = list.map(function (x) {
       if (c.sheet) return '<article class="ps-sl">' + c.sheet + '</article>';
-      var r = slidePrint(x.s, x.n, x.kind, c); masked += r.masked;
+      var r = slidePrint(x.s, x.n, x.kind, c, sourceDeck); masked += r.masked;
       return '<article class="ps-sl">' + r.html + '</article>';
     });
     var tool = plainOf(opts.title || document.title).replace(/^[^0-9A-Za-z가-힣]+/, '');
