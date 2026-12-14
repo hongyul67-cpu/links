@@ -28,7 +28,7 @@
 
    ▸ menu 한 칸의 형식
      { icon:'📊', title:'개념 슬라이드', desc:'설명',
-       run:{ kind:'lesson', deck:[슬라이드…] } }        ← 요점→발문→퀴즈→정답
+       run:{ kind:'lesson', deck:[슬라이드…] } }        ← 그림 설명→같이 복습하자→근거 보기
      { …, run:{ kind:'quiz', deck:[{q,o,a,e,img,src}…] } }  ← 문제 한 개씩 크게
      { …, run:{ kind:'blank' } }                        ← 빈 칠판(판서만)
 
@@ -36,6 +36,8 @@
      { u:'단원명', t:'제목', svg:'<svg…>', img:'그림.png', fig:'키', cap:'그림설명',
        pts:['요점','{{빈칸}} 이 있는 요점'], ask:'발문',
        ansq:'퀴즈', anso:['보기'…], ansa:정답번호(0부터), anse:'해설' }
+     review, reviewReason은 함께 짚을 질문과 근거다. 생략하면 기존 원고를 쓴다.
+     assessment:{q,o,a,e,svg 또는 img}에 별도 적용 문항을 지정한다. a는 0부터 센다.
      그림을 직접 만들어야 하면 opts.fig(slide) 로 HTML 을 돌려주면 된다.
 
    ▸ 퀴즈 보기는 화면에서 섞는다 (2026-09-21)
@@ -63,9 +65,7 @@
      클릭을 캔버스가 먹어 아무것도 안 바뀌었다. 같은 상자 안에 두면 99060 > 99040 이 된다.
 
    ▸ [다음]은 그 슬라이드가 실제로 가진 단계만 연다
-     요점 → (발문) → (퀴즈) → (정답·해설). 발문이나 퀴즈가 없는 원고에서는
-     그 단계를 건너뛴다. 예전에는 무조건 3단계여서 눌러도 아무것도 안 열리는
-     헛클릭이 생겼다(퀴즈 없이 설명만 넣는 도구에서 특히).
+     그림 설명 → 구두 질문 → 근거. 형성평가는 단원 메뉴에서 따로 연다.
 
    ▸ 그림 높이는 뷰어가 막는다 (.bp-fig svg{max-height:38vh})
      도구 쪽에 따로 max-height 를 넣지 않아도 된다. 더 좁혀야 하면
@@ -394,7 +394,7 @@
       '</div>' +
       '<div id="bp-tools">' +
         '<button type="button" data-a="zoom" title="크게 보기 (Z)">🔍<i>크게 보기</i></button>' +
-        '<button type="button" data-a="openall" title="이 장 빈칸 다 열기 — 흐린 그림도 걷힘 (A)">👁<i>빈칸 다 열기</i></button>' +
+        '<button type="button" data-a="openall" title="이 장 요점의 빈칸을 모두 열기 (A)">👁<i>빈칸 다 열기</i></button>' +
         '<button type="button" id="bp-sel"  data-a="sel"  class="on" title="선택 — 판서 끄기 (Esc)">🖱️<i>선택</i></button>' +
         '<button type="button" id="bp-pen"  data-a="pen"  title="펜 (P)">✏️<i>펜</i></button>' +
         '<button type="button" id="bp-hi"   data-a="hi"   title="형광펜">🖍️<i>형광펜</i></button>' +
@@ -422,8 +422,8 @@
   /* 슬라이드마다 판서를 따로 담아 둔다.
      다음 장으로 넘기면 화면은 깨끗해지고, 그 장으로 돌아오면 쓴 것이 다시 나온다.
      지워 버리면 앞 장을 다시 설명할 때 판서를 처음부터 해야 해서 이렇게 한다.
-     단계(요점→발문→퀴즈→정답)를 넘기는 것은 같은 장이므로 판서가 그대로 남는다. */
-  var inkBySlide = {};
+     단계(그림 설명→같이 복습하자→근거 보기)를 넘기는 것은 같은 장이므로 판서가 그대로 남는다. */
+  var inkBySlide = {}, responses = {};
   function keepInk(k) { inkBySlide[k] = strokes; }   /* 떠나는 장의 번호로 담는다 */
   function loadInk() { strokes = inkBySlide[i] || []; redraw(); }
   var built = false;
@@ -655,6 +655,7 @@
        본문을 덮고 있어 그림을 눌러도 안 열린다 — 그때는 도구바를 쓴다). */
     $('bp-body').addEventListener('click', function (e) {
       if (!e.target.closest) return;
+      if (chooseAnswer(e.target)) return;
       var bl = e.target.closest('.bp-bl');
       if (bl) { bl.classList.add('on'); return; }
       if (e.target.closest('.bp-fig')) zoomOpen();
@@ -663,6 +664,7 @@
     /* 크게 보기 창 — 배율 단추와, 복사본 안의 빈칸 */
     $('bp-ovz').addEventListener('click', function (e) {
       if (!e.target.closest) return;
+      if (chooseAnswer(e.target)) return;
       var z = e.target.closest('[data-z]');
       if (z) { zoomSet(+z.dataset.z === 0 ? ZBASE : zi + (+z.dataset.z)); return; }
       var bl = e.target.closest('.bp-bl');
@@ -907,7 +909,7 @@
     var run = m.run || {};
     mode = run.kind || 'lesson';
     deck = run.deck || [];
-    curK = k;
+    curK = k; responses = {};
     i = 0; step = 0;
     inkBySlide = {}; strokes = [];
     $('bp-menu').classList.remove('on');
@@ -917,19 +919,22 @@
 
   function total() { return mode === 'blank' ? 1 : deck.length; }
 
-  /* 이 슬라이드가 실제로 가진 단계만 돌려준다.
-     1 = 발문(ask) · 2 = 퀴즈(ansq) · 3 = 정답·해설(ansq 의 정답 표시 또는 anse)
-     예전에는 lesson 이면 무조건 3단계로 세었다. 그래서 발문도 퀴즈도 없이
-     요점과 해설만 있는 원고에서는 [다음]을 두 번 눌러야 겨우 해설이 열렸다
-     (단추 글자는 「✅ 정답」인 채 아무 일도 안 일어났다).
-     퀴즈 없이 설명만 넣는 도구가 실제로 있다 — 그런 원고는 118장이 전부 이랬다. */
+  function reviewQuestion(s) {
+    return s.review || s.ask || s.ansq || (s.fig || s.img || s.svg ? '짝에게 그림 한 곳을 짚고 방금 배운 내용을 설명해 보세요.' : '방금 배운 요점을 짝에게 한 문장으로 설명해 보세요.');
+  }
+
+  function reviewReason(s) {
+    if (s.reviewReason) return s.reviewReason;
+    var points = (s.pts || []).map(function (p) {
+      return String(p).replace(/\{\{([\s\S]+?)\}\}/g, '<b>$1</b>');
+    });
+    if (s.anse) points.push(s.anse);
+    return points.join('<br>');
+  }
+
   function stages(s) {
-    var out = [];
-    if (!s) return out;
-    if (s.ask) out.push(1);
-    if (s.ansq) out.push(2);
-    if (s.ansq || s.anse) out.push(3);
-    return out;
+    if (!s) return [];
+    return reviewReason(s) ? [1, 2] : [1];
   }
 
   /* 퀴즈 보기를 보여 줄 순서 — 원래 번호의 배열. 예: [2,0,3,1] 이면 화면 1번 = 원고 3번.
@@ -953,7 +958,7 @@
     return null;
   }
   function maxStep() {
-    if (mode === 'quiz') return 1;
+    if (mode === 'quiz' || (mode === 'assessment' && responses[i] !== undefined)) return 1;
     if (mode !== 'lesson') return 0;
     var st = stages(deck[i]);
     return st.length ? st[st.length - 1] : 0;
@@ -964,6 +969,56 @@
     if (s.svg) return '<div class="bp-fig">' + s.svg + '</div>';
     if (s.img) return '<div class="bp-fig"><img src="' + s.img + '" alt=""></div>';
     return '';
+  }
+
+  // 과목 원고에 들어 있는 예전 빈칸 잠금만 풀고 원고 자체는 보존한다.
+  function unlockTeaching(container) {
+    container.querySelectorAll('.gi-qlock').forEach(function (lock) { lock.remove(); });
+    container.querySelectorAll('.gi-veil,.gi-vw').forEach(function (wrap) {
+      wrap.classList.remove('gi-veil', 'gi-vw');
+    });
+    container.querySelectorAll('.fig-nolabel').forEach(function (fig) { fig.classList.remove('fig-nolabel'); });
+    container.querySelectorAll('[data-fig-nolabel]').forEach(function (fig) { fig.removeAttribute('data-fig-nolabel'); });
+  }
+
+  function unlockedHtml(html) {
+    var template = document.createElement('template');
+    template.innerHTML = html;
+    unlockTeaching(template.content);
+    return template.innerHTML;
+  }
+
+  function assessmentFigure(s) {
+    if (s.svg) return '<div class="bp-fig">' + s.svg + '</div>';
+    if (s.img) return '<div class="bp-fig"><img src="' + s.img + '" alt=""></div>';
+    if (s.sourceFigure) {
+      var figure = unlockedHtml(figHtml(s.sourceFigure));
+      return maskAns(figure, [plainOf(s.o[s.a])]).html;
+    }
+    return '';
+  }
+
+  function chooseAnswer(target) {
+    var btn = target.closest('[data-answer]');
+    if (!btn || mode !== 'assessment' || step) return false;
+    responses[i] = Number(btn.dataset.answer);
+    render();
+    return true;
+  }
+
+  function renderAssessment(s, inn) {
+    var answer = responses[i];
+    $('bp-u').textContent = opts.menu[curK].title;
+    $('bp-t').textContent = '형성평가 ' + (i + 1);
+    $('bp-i').textContent = (i + 1) + ' / ' + total();
+    inn.className = '';
+    inn.innerHTML = '<div class="bp-q">' + s.q + '</div>' + assessmentFigure(s) +
+      '<div class="bp-opts">' + s.o.map(function (option, k) {
+        return '<button type="button" class="bp-opt' + (step ? (k === s.a ? ' ok' : ' dim') : '') +
+          '" data-answer="' + k + '" aria-pressed="' + (answer === k) + '"' + (step ? ' disabled' : '') +
+          '><span class="n">' + (k + 1) + '</span><span>' + option + (answer === k ? ' · 내 선택' : '') + '</span></button>';
+      }).join('') + '</div>' + (step ? '<div class="bp-exp"><b>정답 ' + (s.a + 1) + '번</b> ' + (s.e || '') + '</div>' : '');
+    setBtn(step ? '풀이 확인함' : (answer === undefined ? '먼저 답을 골라요' : '풀이 보기'), step || answer === undefined);
   }
 
   function render() {
@@ -977,7 +1032,9 @@
     }
     var s = deck[i]; if (!s) return;
 
-    if (mode === 'quiz') {
+    if (mode === 'assessment') {
+      renderAssessment(s, inn);
+    } else if (mode === 'quiz') {
       inn.className = '';
       $('bp-u').textContent = s.src || '';
       $('bp-t').textContent = '문제 ' + (i + 1);
@@ -1007,14 +1064,9 @@
         '<ul class="bp-pts">' + (s.pts || []).map(function (p) {
           return '<li>' + blanks(p) + '</li>';
         }).join('') + '</ul>' +
-        (s.ask ? '<div class="bp-ask ' + (step < 1 ? 'bp-veil' : '') + '">💭 ' + s.ask + '</div>' : '') +
-        (s.ansq ? '<div class="' + (step < 2 ? 'bp-veil' : '') + '" style="flex-shrink:0">' +
-          '<div class="bp-q" style="margin-bottom:9px">🎯 ' + s.ansq + '</div>' +
-          '<div class="bp-opts">' + optOrder(s).map(function (k, n) {
-            return '<div class="bp-opt ' + (step >= 3 ? (k === s.ansa ? 'ok' : 'dim') : '') + '">' +
-                   '<span class="n">' + (n + 1) + '</span><span>' + s.anso[k] + '</span></div>';
-          }).join('') + '</div></div>' : '') +
-        (s.anse ? '<div class="bp-exp ' + (step < 3 ? 'bp-veil' : '') + '">' + s.anse + '</div>' : '');
+        (step >= 1 ? '<div class="bp-ask"><b>같이 복습하자</b> · ' + reviewQuestion(s) + '</div>' : '') +
+        (step >= 2 ? '<div class="bp-exp"><b>함께 확인할 근거</b><br>' + reviewReason(s) + '</div>' : '');
+      unlockTeaching(inn);
       setBtn(stepLabel(s), nextStage(s) === null);
     }
     fitBody();
@@ -1060,10 +1112,8 @@
   /* [다음] 이 실제로 무엇을 여는지 그대로 적는다 — 없는 것을 열겠다고 하면 안 된다 */
   function stepLabel(s) {
     var nx = nextStage(s);
-    if (nx === null) return '✔ 다 열림';
-    if (nx === 1) return '💭 발문';
-    if (nx === 2) return '🎯 퀴즈';
-    return '✅ 정답';
+    if (nx === null) return '복습 마침';
+    return nx === 1 ? '같이 복습하자' : '근거 보기';
   }
   /* 도구바 단추 찾기 — 「⋯」 팝업으로 옮겨져 있을 수 있어 두 곳을 다 본다 */
   function barBtn(a) {
@@ -1080,7 +1130,11 @@
     if (mode === 'lesson') {
       var nx = nextStage(deck[i]);
       if (nx === null) return;
-      step = nx; render(); return;
+      var opened = Array.from($('bp-in').querySelectorAll('.bp-bl'), function (bl) { return bl.classList.contains('on'); });
+      step = nx; render();
+      $('bp-in').querySelectorAll('.bp-bl').forEach(function (bl, index) { if (opened[index]) bl.classList.add('on'); });
+      if ($('bp-ovz').classList.contains('on')) zoomFill();
+      return;
     }
     if (step < maxStep()) { step++; render(); }
   }
@@ -1109,7 +1163,7 @@
     var out = [];
     ((opts && opts.menu) || []).forEach(function (m, k) {
       var r = m && m.run;
-      if (r && (!r.kind || r.kind === 'lesson' || r.kind === 'quiz') && (r.deck || []).length) out.push(k);
+      if (r && (!r.kind || r.kind === 'lesson' || r.kind === 'quiz' || r.kind === 'assessment') && (r.deck || []).length) out.push(k);
     });
     return out;
   }
@@ -1137,15 +1191,15 @@
         '<div class="k">무엇을</div><select class="p-rng">' + o.join('') + '</select>' +
         '<div class="k">누구용</div>' +
         '<label><input type="radio" name="bp-pk" class="p-stu" checked><span><b>학생용 활동지</b>' +
-          '<small>빈칸은 밑줄로 비우고, 그림 속 답은 ? 로 가립니다. 퀴즈는 문제·보기만(정답·해설 없음).</small></span></label>' +
+          '<small>설명 그림과 표기를 보며 근거를 적습니다. 형성평가 묶음은 문제와 보기만 인쇄합니다.</small></span></label>' +
         '<label><input type="radio" name="bp-pk" class="p-tea"><span><b>교사용</b>' +
           '<small>빈칸에 답을 채우고, 그림 이름표도 보이고, 퀴즈 정답·해설까지 넣습니다.</small></span></label>' +
         '<div class="k">한 쪽(A4 세로)에</div>' +
         '<label><input type="radio" name="bp-pp" class="p-two" checked><span>슬라이드 2장 — 종이 아낌</span></label>' +
         '<label><input type="radio" name="bp-pp"><span>슬라이드 1장 — 그림·글자 크게</span></label>' +
         '<div class="k">넣을 것</div>' +
-        '<label><input type="checkbox" class="p-ask" checked><span>💭 발문</span></label>' +
-        '<label><input type="checkbox" class="p-quiz" checked><span>🎯 퀴즈 <small>교사용은 정답·해설까지</small></span></label>' +
+        '<label><input type="checkbox" class="p-ask" checked><span>같이 복습하자 · 질문과 기록란</span></label>' +
+        '<label><input type="checkbox" class="p-quiz" checked><span>교사용 복습 근거와 풀이</span></label>' +
         '<label><input type="checkbox" class="p-who" checked><span>학생용 머리에 반·번호·이름 칸</span></label>' +
         '<div class="note">인쇄 창이 뜨면 <b>대상(프린터)</b>을 <b>「PDF로 저장」</b>으로 바꾸면 PDF 가 됩니다. 그대로 종이로 뽑아도 됩니다.<br>' +
           '교사용에는 답이 들어 있습니다. 학생에게 보이지 않게 다뤄 주세요.</div>'
@@ -1237,12 +1291,12 @@
   }
 
   function slidePrint(s, n, kind, c) {
-    var T = c.teacher, masked = 0, h;
-    if (kind === 'quiz') {
+    var T = c.teacher, h;
+    if (kind === 'quiz' || kind === 'assessment') {
       h = '<div class="ps-h"><span class="ps-n">' + n + '</span>' +
           (s.src ? '<span class="ps-u">' + esc(plainOf(s.src)) + '</span>' : '') + '<b>문제 ' + n + '</b></div>' +
         '<div id="bp-in" class="ps-in"><div class="ps-q">' + (s.q || '') + '</div>' +
-        (s.img ? '<div class="bp-fig"><img src="' + s.img + '" alt=""></div>' : '') +
+        assessmentFigure(s) +
         '<div class="ps-opts">' + (s.o || []).map(function (t, k) {
           var ok = T && k === s.a;
           return '<div class="ps-o' + (ok ? ' ok' : '') + '"><b>' + (PCIRC[k] || k + 1) + '</b> ' + t + (ok ? ' ✔' : '') + '</div>';
@@ -1250,35 +1304,15 @@
         (T ? '<div class="ps-exp"><b>정답 ' + (PCIRC[s.a] || (s.a + 1)) + '</b> ' + (s.e || '') + '</div>' : '') + '</div>';
       return { html: h, masked: 0 };
     }
-    var ans = [];
-    (s.pts || []).forEach(function (p) {
-      String(p == null ? '' : p).replace(/\{\{([\s\S]+?)\}\}/g, function (_, a) { ans.push(plainOf(a)); return _; });
-    });
     var fig = figHtml(s) + (s.cap ? '<div class="bp-cap">' + s.cap + '</div>' : '');
-    if (T) fig = fig.replace(/fig-nolabel/g, 'fig-showlabel');      /* 교사용 — 가린 이름표를 다시 보인다 */
-    else { var mk = maskAns(fig, ans); fig = mk.html; masked = mk.n; }
-    var quiz = '';
-    if (c.quiz && s.ansq) {
-      var ord = optOrder(s);                               /* 화면과 같은 보기 순서 */
-      quiz = '<div class="ps-quiz"><div class="ps-q">🎯 ' + s.ansq + '</div><div class="ps-opts">' +
-        ord.map(function (k, m) {
-          var ok = T && k === s.ansa;
-          return '<div class="ps-o' + (ok ? ' ok' : '') + '"><b>' + (PCIRC[m] || m + 1) + '</b> ' + (s.anso || [])[k] + (ok ? ' ✔' : '') + '</div>';
-        }).join('') + '</div>';
-      if (T) {
-        var pos = ord.indexOf(s.ansa);
-        quiz += '<div class="ps-exp">' + (pos >= 0 ? '<b>정답 ' + (PCIRC[pos] || pos + 1) + '</b> ' : '') + (s.anse || '') + '</div>';
-      }
-      quiz += '</div>';
-    } else if (c.quiz && T && s.anse) quiz = '<div class="ps-exp"><b>해설</b> ' + s.anse + '</div>';
+    var reason = c.quiz && T && reviewReason(s) ? '<div class="ps-exp"><b>함께 확인할 근거</b><br>' + reviewReason(s) + '</div>' : '';
     h = '<div class="ps-h"><span class="ps-n">' + n + '</span>' +
         (s.u ? '<span class="ps-u">' + esc(plainOf(s.u)) + '</span>' : '') + '<b>' + (s.t || '') + '</b></div>' +
-      /* id="bp-in" — 도구가 #bp-in:has(.bp-bl:not(.on)) 로 거는 「빈칸 다 열 때까지 그림 흐림」을 종이에도 그대로 받는다 */
       '<div id="bp-in" class="ps-in">' + fig +
       ((s.pts || []).length ? '<ul class="ps-pts">' + s.pts.map(function (p) { return '<li>' + blanksPrint(p, T) + '</li>'; }).join('') + '</ul>' : '') +
-      (c.ask && s.ask ? '<div class="ps-ask">💭 ' + s.ask + (T ? '' : '<div class="ps-lines"></div>') + '</div>' : '') +
-      quiz + '</div>';
-    return { html: h, masked: masked };
+      (c.ask ? '<div class="ps-ask"><b>같이 복습하자</b> · ' + reviewQuestion(s) + (T ? '' : '<div class="ps-lines"></div>') + '</div>' : '') +
+      reason + '</div>';
+    return { html: unlockedHtml(h), masked: 0 };
   }
 
   /* 페이지의 꾸밈을 가져간다 — 그림 색(CSS 변수)·fig.js·도구 전용 class.
@@ -1446,17 +1480,51 @@
   }
 
   /* ═════════ 열고 닫기 ═════════ */
+  function withAssessmentMenus(menu) {
+    var entries = menu.slice(), units = new Map();
+    menu.forEach(function (m) {
+      var run = m.run || {};
+      if ((run.kind || 'lesson') !== 'lesson') return;
+      (run.deck || []).forEach(function (s) {
+        var name = s.u || m.title;
+        if (!units.has(name)) units.set(name, new Set());
+        units.get(name).add(s);
+      });
+    });
+    units.forEach(function (slides, name) {
+      var questions = [];
+      slides.forEach(function (s) {
+        var q = s.assessment;
+        if (!q && s.ansq && s.anso && s.anso.length && Number.isInteger(s.ansa)) {
+          var order = optOrder(s);
+          q = { q: s.ansq, o: order.map(function (k) { return s.anso[k]; }),
+            a: order.indexOf(s.ansa), e: s.anse, src: name };
+          if (/그림|도면에서|표에서|회로에서/.test(plainOf(s.ansq))) q.sourceFigure = s;
+        }
+        if (!q || !Array.isArray(q.o) || !q.q || !Number.isInteger(q.a) || q.a < 0 || q.a >= q.o.length) return;
+        questions.push(Object.assign({}, q, {q: unlockedHtml(q.q), o: q.o.map(unlockedHtml), e: unlockedHtml(q.e || '')}));
+      });
+      if (questions.length) entries.push({title: name + ' · 형성평가', icon: '✎',
+        desc: '짝 실습 후 · ' + questions.length + '문항', run: {kind: 'assessment', deck: questions}});
+    });
+    return entries;
+  }
+
   function open(o) {
-    opts = o || {};
+    opts = Object.assign({}, o, {menu: withAssessmentMenus((o && o.menu) || [])});
     build();
     root.hidden = false;
     document.body.classList.add('bp-open');
     $('bp-menu').querySelector('h1').textContent = opts.title || '📽️ 수업 슬라이드';
-    $('bp-menu').querySelector('p').innerHTML = opts.sub || '';
+    var hasLessons = opts.menu.some(function (m) { return (m.run || {}).kind === 'lesson'; });
+    $('bp-menu').querySelector('p').innerHTML = hasLessons ?
+      '단원을 골라 그림을 설명하고 <b>같이 복습하자</b>를 누르세요.' +
+      (opts.menu.some(function (m) { return m.run && m.run.kind === 'assessment'; }) ?
+        ' 짝 실습을 마치면 해당 단원의 <b>형성평가</b>를 여세요.' : '') : opts.sub || '';
     $('bp-grid').innerHTML = (opts.menu || []).map(function (m, k) {
       return '<button type="button" class="bp-card' + (m.wide ? ' wide' : '') + '" data-k="' + k + '">' +
         (m.icon ? '<div class="ic">' + m.icon + '</div>' : '') +
-        '<div class="tt">' + esc(m.title) + '</div>' +
+        '<div class="tt">' + esc(m.title) + (m.run && m.run.kind === 'lesson' ? ' · 설명과 복습' : '') + '</div>' +
         (m.desc ? '<div class="ds">' + m.desc + '</div>' : '') + '</button>';
     }).join('');
     curK = -1;
