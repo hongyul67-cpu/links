@@ -161,11 +161,23 @@
   }
   const sheet=section('print-sheet');
   const top=create('nav');top.append(link('컴퓨터 수업으로',path),button('A4 인쇄',()=>window.print()));
-  sheet.append(top,create('h1',cfg.subject+' · '+cfg.week+cfg.unit+' '+cfg.title),create('p','반 ______ 번호 ______ 이름 __________ 짝 __________'),
-    create('h2','설명 · 같은 사례에서 찾아 짚기'),create('p',cfg.opening),cleanClone(reference),
-    create('p','같이 복습하자 · '+cfg.prompts[cfg.review]),create('h2','교사 시범 · '+cfg.modelTitle),
-    create('p',cfg.demoLine),create('h2','짝 인계 · 하나를 먼저 고른 뒤 역할을 바꿉니다'));
-  cfg.rounds.forEach((i,n)=>{sheet.append(create('p',['가','나'][n]+' · '+cfg.prompts[i]));const line=create('div','결과 ____________________    근거 ');line.className='writing';sheet.append(line);});
+  sheet.append(top,create('h1',cfg.subject+' · '+cfg.week+cfg.unit+' '+cfg.title),
+    create('p','반 ______ 번호 ______ 이름 __________ 짝 __________'),
+    create('h2','설명 · 같은 사례에서 찾아 짚기'),create('p',cfg.opening));
+  if(cfg.intro){const intro=create('div');intro.innerHTML=cfg.intro;sheet.append(intro);}
+  sheet.append(cleanClone(reference),create('h2','같이 복습하자'),question(cfg.review),
+    create('h2','교사 시범'),cleanClone(example),
+    create('h2','짝 인계 · 하나를 먼저 고른 뒤 역할을 바꿉니다'));
+  cfg.rounds.forEach((index,round)=>{
+    const activity=question(index);
+    const heading=activity.querySelector('h2');
+    heading.textContent=['가','나'][round]+' · '+heading.textContent;
+    activity.dataset.round=String(round+1);
+    const line=create('div','결과 ____________________    근거 ____________________');
+    line.className='writing';
+    activity.append(line);
+    sheet.append(activity);
+  });
   main.append(sheet);
   document.title=cfg.subject+' '+cfg.week+cfg.unit+' · '+cfg.title+(assessment?' · 형성평가':'');
   if(!assessment&&!paper&&location.hash==='#practice')practice.scrollIntoView();
