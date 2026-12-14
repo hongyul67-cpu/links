@@ -1596,7 +1596,7 @@
         submission.replaceChildren();
         api.mount(submission,()=>({
           title:plainOf(s.t),unit:plainOf(s.u || opts.menu[curK].title),
-          course:global.ResultCollector?.config.tool || plainOf(opts.title),
+          course:plainOf(document.querySelector('script[data-tool][src*="/collector.js"]')?.dataset.tool || opts.title || document.title),
           fields:[{label:'내 답 · '+plainOf(reviewQuestion(s)),value:answer.value},
                   {label:'근거로 짚은 곳',value:evidence.value}]
         }));
