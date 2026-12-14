@@ -44,9 +44,14 @@
     message.setAttribute('role','status');message.hidden=true;
     function report(text){message.textContent=text;message.hidden=!text;}
     host.append(button,message);
+    const activityRoot=host.closest('dialog,form,[data-slide-activity]')||host.parentElement;
+    const emptyMessage='활동지에 답을 작성한 뒤 제출해 주세요.';
+    activityRoot?.addEventListener('input',()=>{
+      if(message.textContent===emptyMessage)report('');
+    });
     button.onclick=async()=>{
       const activity=readActivity();
-      if(!activity.fields.some(field=>String(field.value??'').trim())){report('활동지에 답을 작성한 뒤 제출해 주세요.');return;}
+      if(!activity.fields.some(field=>String(field.value??'').trim())){report(emptyMessage);return;}
       button.disabled=true;report('');
       try {
         const api=await collector(activity.course);
