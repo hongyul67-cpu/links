@@ -73,6 +73,12 @@
   var BOX_CSS =
     '.lbox{display:block;box-sizing:border-box;margin:16px 0;padding:14px 16px;background:#fff;border:1px solid #d6dde6;border-radius:14px;' +
     'font:15px/1.45 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#1d2b3a;text-align:left;max-width:100%}' +
+    '.lbox{grid-column:1/-1;align-self:stretch;width:100%;max-width:1040px;margin:16px auto;padding:10px 14px;text-align:left}' +
+    '.lbox .lbox-fold{display:block;border:none;padding:0;background:transparent;margin:0}' +
+    '.lbox .lbox-fold>summary{display:list-item;cursor:pointer;font:600 15px/1.65 sans-serif;background:transparent;color:#264762;padding:7px 0;text-align:left;white-space:normal}' +
+    '.lbox .lbox-fold:not([open])>:not(summary){display:none!important}' +
+    '.lbox .lbox-head{margin:0;align-items:center}.lbox .lbox-title{font-size:16px}.lbox .lbox-start{padding:7px 10px;background:#075f55;color:#fff;border-radius:7px;font-size:15px;font-weight:bold;margin-left:auto}' +
+    '.lbox .lbox-plan{margin-bottom:8px}.lbox .lbox-fold[open] .lbox-list{display:grid}' +
     '.lbox *{box-sizing:border-box}' +
     '.lbox-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}' +
     '.lbox-title{margin:0;font-size:18px;font-weight:800;color:#1d2b3a}' +
@@ -240,23 +246,22 @@
   }
 
 
-  /* ── 과목 홈: 그 과목 수업을 주차 순으로 보여 주는 「17주 수업」 상자 ──────────────────────
-     홈 index.html 에 같은 한 줄(lesson-nav.js)을 붙이면 된다. 홈에 따로 붙어 있던 수업 링크(단추·밑줄 글·카드)와
-     작업표 링크는 지우지 않고 감춘다(data-lnav-old 표시 — 되돌릴 때는 이 줄만 빼면 그대로 돌아온다).
-     상자는 홈 제목(h1) 바로 아래, 보이는 제목이 없으면 옛 링크가 있던 자리에 들어간다. */
+  /* 홈에서는 수업 카드를 먼저 둔다. 주차와 작업표는 편성 참고용으로 맨 아래에서 펼친다. */
   var OLD = 'data-lnav-old';
   function hide(el) { el.setAttribute(OLD, ''); el.style.setProperty('display', 'none', 'important'); }
 
   function boxHtml(slugs, data) {
     return slugs.map(function (slug) {
-      var c = data.courses[slug], name = c.o ? '선택 실습' : '17주 수업';
-      return '<div class="lbox" role="region" aria-label="' + esc(c.n + ' ' + name) + '"><div class="lbox-head">' +
-        '<p class="lbox-title">' + name + '</p><span class="lbox-sub">' + esc(c.n) + ' · 수업 ' + c.l.length + '개</span>' +
-        '<a class="lbox-plan" href="' + esc(c.plan) + '">' + (c.o ? '작업표' : '17주 작업표') + '</a></div><ol class="lbox-list">' +
+      var c = data.courses[slug], name = c.o ? '선택 실습' : '17주 편성 예시';
+      var start = new URL('course-order.html?course=' + encodeURIComponent(slug), c.plan).href;
+      return '<div class="lbox" role="region" aria-label="' + esc(c.n + ' 수업') + '"><div class="lbox-head">' +
+        '<span class="lbox-title">' + esc(c.n) + '</span><a class="lbox-start" href="' + esc(start) + '">수업 순서와 자료 보기</a></div>' +
+        '<details class="lbox-fold"><summary>' + name + ' · 작업표와 수업 ' + c.l.length + '개</summary>' +
+        '<a class="lbox-plan" href="' + esc(c.plan) + '">' + (c.o ? '작업표' : '17주 작업표') + '</a><ol class="lbox-list">' +
         c.l.map(function (it) {
           return '<li><a href="' + esc(withWeek(it.u, it.wk)) + '"><span class="lbox-w">' + esc(it.w) + '</span><span class="lbox-c">' +
             esc(it.c) + '</span><span class="lbox-t">' + esc(it.t) + '</span></a></li>';
-        }).join('') + '</ol></div>';
+        }).join('') + '</ol></details></div>';
     }).join('');
   }
 
@@ -277,6 +282,7 @@
         var u = new URL(a.getAttribute('href'), location.href), p = homePath(decodeURIComponent(u.pathname));
         if (u.host !== location.host && u.hostname !== 'hongyul67-cpu.github.io') return false;
         if (p === here) return false;                                  // 같은 화면 안의 #이동은 그대로
+        if (pages[p] && (a.closest('.card,.tile,.grid,.cards,[class*="card-"],[class*="-card"]') || a.querySelector('img,svg,h2,h3,h4,strong'))) return false;
         return !!pages[p] || /\/links-master\/semester\//.test(p) || /grade-practical\.html$/.test(p);
       } catch (e) { return false; }
     }
@@ -314,25 +320,16 @@
         document.querySelectorAll('.lbox').forEach(function (b) { b.remove(); });
         return;
       }
-      var at = sweep();
+      sweep();
       if (document.querySelector('.lbox')) return;
-      at = at || document.querySelector('[' + OLD + ']');
       var wrap = document.createElement('div');
       wrap.innerHTML = boxHtml(slugs, data);
       passRc(wrap);
-      /* 자리: 홈 제목(h1) 바로 아래 — 모든 홈에서 같은 자리. 보이는 제목이 없으면 옛 링크가 있던 자리, 그것도 없으면 맨 위 */
-      var h1 = Array.prototype.find.call(document.querySelectorAll('h1'), function (h) { return h.offsetParent !== null; });
-      var spot = h1 ? (h1.closest('header') || h1) : at, before = !h1;
-      /* 카드 격자·단추 줄 안이면 상자가 칸 하나로 끼지 않게 그 격자 바깥에 둔다 */
-      while (spot && spot.parentElement && !/^(BODY|MAIN)$/.test(spot.parentElement.tagName) &&
-             /^(inline-)?(grid|flex)$/.test(getComputedStyle(spot.parentElement).display)) spot = spot.parentElement;
-      var nodes = Array.prototype.slice.call(wrap.children);
-      nodes.forEach(function (n) {
-        if (!spot) document.body.insertBefore(n, document.body.firstChild);
-        else if (before) spot.parentNode.insertBefore(n, spot);
-        else spot.parentNode.insertBefore(n, spot.nextSibling);
-        if (!before && spot) spot = n;
-      });
+      // 잠금창 안의 제목을 기준으로 삼지 않는다. 로그인 뒤 드러날 홈 본문 안에 놓는다.
+      var main = document.querySelector('#home:not(a):not(button):not(input), main, #app, .wrap') || document.body;
+      if (main.closest('#lock,#gimLock,dialog,form,nav') || !/^(MAIN|ARTICLE|SECTION|DIV|BODY)$/.test(main.tagName)) main = document.body;
+      var footer = Array.prototype.find.call(main.children, function (el) {return el.tagName === 'FOOTER';});
+      while (wrap.firstChild) main.insertBefore(wrap.firstChild, footer || null);
     }
     addStyle();
     place();
