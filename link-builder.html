@@ -103,7 +103,7 @@
       <ol>
         <li>구글 드라이브에서 <b>새 스프레드시트</b> 만들기 (이름: 예 "학습결과")</li>
         <li>메뉴 <b>[확장 프로그램] → [Apps Script]</b> 클릭</li>
-        <li>기본 코드 지우고, 담당자가 준 <code>Code.gs</code> 내용 붙여넣고 저장</li>
+        <li>기본 코드 지우고, <a href="./guide.html" target="_blank">설정 가이드</a>의 「코드 복사하기」로 복사한 코드를 붙여넣고 저장</li>
         <li><b>[배포] → [새 배포] → 유형: 웹 앱</b></li>
         <li>실행 계정 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → 배포</li>
         <li>나오는 <b>웹앱 URL</b>(<code>.../exec</code>)을 복사해 위 칸에 붙여넣기</li>
@@ -114,6 +114,11 @@
   <div class="card">
     <label style="margin-bottom:10px"><span class="step">3</span>내 설정값 <span class="hint">아래 값을 복사해 담당자에게 전달하거나, 직접 링크에 붙이세요</span></label>
     <div class="out" id="qout"></div>
+    <div id="courseBox" style="display:none;margin-top:14px">
+      <label>이 과목의 학생용 주소 <span class="hint" id="courseName"></span></label>
+      <div class="out" id="courseOut" style="display:block"></div>
+      <button class="copy" id="copyCourse" style="margin-top:10px">학생용 주소 복사</button>
+    </div>
     <p class="hint" style="margin-top:10px">
       💡 <b>학생용 링크 만들기</b>: 도구 주소 뒤에 위 설정값을 그대로 붙이면 됩니다.<br>
       예) <code>https://hongyul67-cpu.github.io/도구이름/</code> + 위 설정값<br><br>
@@ -135,6 +140,17 @@
   var elOut = document.getElementById('qout');
   var gradeField = document.getElementById('gradeField');
   var classField = document.getElementById('classField');
+
+  // 과목별 수업 순서의 「제출용 수업 링크」에서 왔으면(?course=과목) 그 과목의 학생용 주소를 완성해 준다.
+  var COURSE = (new URLSearchParams(location.search).get('course') || '').replace(/[^a-z0-9-]/g, '');
+  try {
+    var savedRc = localStorage.getItem('rc_endpoint_v1') || '';   // 이 브라우저에 이미 연결해 둔 내 주소
+    if (validUrl(savedRc)) elUrl.value = savedRc;
+  } catch (e) {}
+
+  function courseUrl(q) {
+    return 'https://hongyul67-cpu.github.io/links-master/semester/course-order.html?course=' + COURSE + '&' + q.slice(1);
+  }
 
   function currentMode() {
     var r = document.querySelector('input[name="mode"]:checked');
@@ -182,9 +198,22 @@
     if (!ready) {
       elOut.style.display = 'none';
       elOut.innerHTML = '';
+      document.getElementById('courseBox').style.display = 'none';
       return;
     }
     var q = buildQuery();
+    if (COURSE) {
+      document.getElementById('courseName').textContent = '(' + COURSE + ' 수업 순서 화면)';
+      document.getElementById('courseOut').textContent = courseUrl(q);
+      document.getElementById('courseBox').style.display = '';
+      document.getElementById('copyCourse').onclick = function () {
+        var b = this;
+        navigator.clipboard.writeText(courseUrl(q)).then(function () {
+          b.textContent = '복사됨 ✓';
+          setTimeout(function () { b.textContent = '학생용 주소 복사'; }, 1500);
+        });
+      };
+    }
     elOut.style.display = 'block';
     elOut.innerHTML = '<div style="word-break:break-all">' + q.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</div>' +
       '<button class="copy" id="copyQ" style="margin-top:10px">설정값 복사</button>';
