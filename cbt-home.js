@@ -190,8 +190,8 @@
     '.ch-input{flex:1 1 170px;min-width:0;padding:9px 12px;border:1px solid #b9c4d2;border-radius:9px;background:#fff;color:#1b2430;font-size:15px}' +
     '.ch-input:focus{outline:2px solid #1f6feb;outline-offset:-1px;border-color:#1f6feb}' +
     /* 교사용 칸 */
-    '.ch-teacher{border:1px dashed #8592a3;background:#f7f9fc}' +
-    '.ch-teacher .ch-tth{font-weight:800;font-size:14.5px;margin-bottom:8px}' +
+    '.ch-teacher{border:1px solid #d1dce6;background:#f7f9fc;padding:0 14px}.ch-teacher[open]{padding-bottom:14px}' +
+    '.ch-teacher .ch-tth{display:list-item;cursor:pointer;padding:10px 0;font-size:14px;line-height:1.55;font-weight:600;color:#314863}.ch-teacher .ch-tth:focus-visible{outline:2px solid #007467;outline-offset:2px}' +
     '.ch-foot{text-align:center;color:#6b7785;font-size:12.5px;line-height:1.7;margin:20px 8px 0}' +
     /* 폰 */
     '@media (max-width:560px){' +
@@ -461,7 +461,10 @@
 
     // 교사용
     if (cfg.teacher) {
-      var T = cfg.teacher, tc = el('div', 'ch-card ch-teacher', '<div class="ch-tth">' + (T.title || '👩‍🏫 선생님용') + '</div>');
+      // 첫 화면에서는 학생의 선택이 먼저다. 수업 목차·지정한 장·활동지로 들어올 때만 수업 버튼을 바로 보인다.
+      var T = cfg.teacher, tc = el('details', 'ch-card ch-teacher', '<summary class="ch-tth">' + (T.title || '교사용 도구') + '</summary>');
+      var deep = new URLSearchParams(location.search);
+      tc.open = deep.get('bp-order')==='1' || !!deep.get('bp-slide') || !!deep.get('bp-sheet');
       var tb = el('div', 'ch-tb', T.html || ''); tc.appendChild(tb);
       secNodes(T.nodes, tb);
       tc.setAttribute('data-sec', 'teacher');

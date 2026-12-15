@@ -22,7 +22,8 @@
   document.head.append(style);
   const make = (tag,cls,text) => {const node=document.createElement(tag); if(cls)node.className=cls; if(text!=null)node.textContent=text; return node;};
   function open({title,groups,active,student,onChoose}) {
-    document.getElementById('bp-order-dialog')?.close();
+    const previous=document.getElementById('bp-order-dialog');
+    if(previous){previous.close();previous.remove();}
     const dlg=make('dialog');dlg.id='bp-order-dialog';dlg.setAttribute('aria-labelledby','bp-order-title');
     const header=make('header'),heading=make('div'),h=make('h2',null,title+' · 수업 순서');h.id='bp-order-title';
     const count=groups.reduce((n,g)=>n+g.items.length,0);
@@ -62,7 +63,7 @@
           const li=make('li'),button=make('button','order-slide');button.type='button';
           button.append(make('span','order-number',String(row.number).padStart(2,'0')),document.createTextNode(row.title));
           if(row.slide===active)button.setAttribute('aria-current','step');
-          button.onclick=()=>{dlg.close();onChoose(row,sheet);};li.append(button);list.append(li);
+          button.onclick=()=>{dlg.close();dlg.remove();onChoose(row,sheet);};li.append(button);list.append(li);
         }
         cards.push(section);
       });
