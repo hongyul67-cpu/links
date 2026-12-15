@@ -122,6 +122,11 @@
         event.preventDefault(); seek(page.key); dialog.close(); box.scrollIntoView({block:'start'});
       };
       actions.append(source,link('PC 활동지',address(index,'pc')),link('A4 활동지',address(index,'paper')));
+      const study=({"/cheolgyoan-master/transfer-slides.html":["railway-transfer",0],"/interview-master/experience.html":["interview",1],"/social-life-tools/choice-compare.html":["social-life",0],"/math-dohyeong-master/midpoint-sheet.html":["geometry",2],"/ai-step-master/fact-report.html":["ai-steps",0]})[location.pathname];
+      if(study && index===study[1] && (study[0]!=='railway-transfer'||page.title.includes('모래역'))){
+        const visual=link('그림 수업 · 응용 PC와 A4 ↗','https://hongyul67-cpu.github.io/links-master/semester/'+study[0]+'.html#class-plus');
+        visual.target='_blank';visual.rel='noopener noreferrer';visual.className='visual-lesson-link';actions.append(visual);
+      }
       row.append(el('strong',page.title),actions); list.append(row);
     }
     dialog.append(header,list);
