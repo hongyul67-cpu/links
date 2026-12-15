@@ -1,6 +1,5 @@
-/* 수업 이동 띠 — 모든 수업 화면 맨 위에 같은 자리, 같은 이름으로
-   「과목 홈 · 17주 작업표 · 앞 수업 · 다음 수업 · 배우기 · 게임 · 시험」을 보여 준다.
-
+/* 수업 페이지 아래에서 같은 단원의 학습과 앞뒤 수업으로 이동한다.
+   학기 편성, 교사 진행안은 허브에서만 고른다. 홈과 시험에는 목록을 생성하지 않는다.
    붙이는 법(수업 HTML 의 </body> 바로 앞에 한 줄):
      <script src="https://hongyul67-cpu.github.io/links/lesson-nav.js" defer></script>
 
@@ -64,44 +63,16 @@
     '.lnav-unit{display:flex;gap:8px}.lnav-unit a,.lnav-unit .lnav-off{min-width:76px}' +
     '@media (max-width:720px){.lnav{padding:8px}.lnav-in{gap:6px}.lnav-row{flex-wrap:wrap;gap:6px}' +
     '.lnav-where{flex:1 1 100%;order:-1;white-space:normal;font-size:13.5px}' +
-    '.lnav-home,.lnav-plan{flex:1 1 0}' +
+    '.lnav-home{flex:1 1 0}' +
     '.lnav-prev,.lnav-next{flex:1 1 40%}.lnav-prev small,.lnav-next small{display:none}' +
     '.lnav-unit{flex:1 1 100%}.lnav-unit a,.lnav-unit .lnav-off{flex:1 1 0;min-width:0;padding:6px 8px}}' +
     '@media print{.lnav{display:none!important}}';
-
-  /* 과목 홈의 「17주 수업」 상자 */
-  var BOX_CSS =
-    '.lbox{display:block;box-sizing:border-box;margin:16px 0;padding:14px 16px;background:#fff;border:1px solid #d6dde6;border-radius:14px;' +
-    'font:15px/1.45 Pretendard,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#1d2b3a;text-align:left;max-width:100%}' +
-    '.lbox{grid-column:1/-1;align-self:stretch;width:100%;max-width:1040px;margin:16px auto;padding:10px 14px;text-align:left}' +
-    '.lbox .lbox-fold{display:block;border:none;padding:0;background:transparent;margin:0}' +
-    '.lbox .lbox-fold>summary{display:list-item;cursor:pointer;font:600 15px/1.65 sans-serif;background:transparent;color:#264762;padding:7px 0;text-align:left;white-space:normal}' +
-    '.lbox .lbox-fold:not([open])>:not(summary){display:none!important}' +
-    '.lbox .lbox-head{margin:0;align-items:center}.lbox .lbox-title{font-size:16px}.lbox .lbox-start{padding:7px 10px;background:#075f55;color:#fff;border-radius:7px;font-size:15px;font-weight:bold;margin-left:auto}' +
-    '.lbox .lbox-plan{margin-bottom:8px}.lbox .lbox-fold[open] .lbox-list{display:grid}' +
-    '.lbox *{box-sizing:border-box}' +
-    '.lbox-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}' +
-    '.lbox-title{margin:0;font-size:18px;font-weight:800;color:#1d2b3a}' +
-    '.lbox-sub{color:#5a6b7d;font-size:14px;flex:1 1 auto}' +
-    '.lbox a{color:#1b4a7a;text-decoration:none}' +
-    '.lbox-plan{display:inline-flex;align-items:center;min-height:40px;padding:6px 16px;border:1px solid #c9d4e1;border-radius:999px;background:#f5f8fc;font-weight:700}' +
-    '.lbox-plan:hover,.lbox-plan:focus-visible{background:#e3eefb;border-color:#7fa6d1;outline:none}' +
-    '.lbox .lbox-list{list-style:none!important;margin:0!important;padding:0!important;display:grid;gap:6px}' +
-    '.lbox .lbox-list li{margin:0!important;padding:0!important;list-style:none!important}' +
-    '.lbox-list a{display:grid;grid-template-columns:5.2em 5.4em 1fr;align-items:center;gap:8px;min-height:44px;padding:8px 12px;' +
-    'border:1px solid #e0e6ee;border-radius:10px;background:#fafcfe}' +
-    '.lbox-list a:hover,.lbox-list a:focus-visible{background:#eef4fb;border-color:#9dbbe0;outline:none}' +
-    '.lbox-w{font-weight:800;color:#1b4a7a}.lbox-c{font-size:13.5px;color:#5a6b7d}.lbox-t{font-weight:600;color:#1d2b3a}' +
-    '.lbox+.lbox{margin-top:10px}' +
-    '@media (max-width:720px){.lbox{padding:12px}.lbox-list a{grid-template-columns:auto 1fr;gap:2px 8px}' +
-    '.lbox-t{grid-column:1/3}.lbox-plan{flex:1 1 100%;justify-content:center}}' +
-    '@media print{.lbox{display:none!important}}';
 
   function addStyle() {
     if (document.getElementById('lnav-style')) return;
     var style = document.createElement('style');
     style.id = 'lnav-style';
-    style.textContent = CSS + BOX_CSS;
+    style.textContent = CSS;
     document.head.appendChild(style);
   }
 
@@ -113,14 +84,12 @@
 
   function render(hit) {
     var c = hit.course, it = c.l[hit.i], prev = c.l[hit.i - 1], next = c.l[hit.i + 1];
-    var w = week(), plan = c.plan + '#w' + (w || it.wk);
     var nav = document.createElement('div');   // nav 를 쓰면 수업 CSS 의 nav{…} 규칙이 먹는다
     nav.className = 'lnav';
     nav.setAttribute('role', 'navigation');
     nav.setAttribute('aria-label', '수업 이동');
     nav.innerHTML = '<div class="lnav-in"><div class="lnav-row">' +
       link(it.h, '과목 홈', 'lnav-home', c.n + ' 홈') +
-      link(plan, c.o ? '작업표' : '17주 작업표', 'lnav-plan', c.n + ' 작업표 · ' + it.w) +
       '<p class="lnav-where"><b>' + esc(c.n) + '</b>' + esc(it.w + ' · ' + it.c + ' · ' + it.t) + '</p>' +
       '</div><div class="lnav-row">' +
       link(prev && withWeek(prev.u, prev.wk), '← 앞 수업' + (prev ? '<small>' + esc(prev.t) + '</small>' : ''), 'lnav-prev',
@@ -132,7 +101,7 @@
       '</span></div></div>';
     passRc(nav);
     addStyle();
-    document.body.insertBefore(nav, document.body.firstChild);
+    document.body.appendChild(nav);
     hideGrading();
     return nav;
   }
@@ -246,101 +215,11 @@
   }
 
 
-  /* 홈에서는 수업 카드를 먼저 둔다. 주차와 작업표는 편성 참고용으로 맨 아래에서 펼친다. */
-  var OLD = 'data-lnav-old';
-  function hide(el) { el.setAttribute(OLD, ''); el.style.setProperty('display', 'none', 'important'); }
-
-  function boxHtml(slugs, data) {
-    return slugs.map(function (slug) {
-      var c = data.courses[slug], name = c.o ? '선택 실습' : '17주 편성 예시';
-      var start = new URL('course-order.html?course=' + encodeURIComponent(slug), c.plan).href;
-      return '<div class="lbox" role="region" aria-label="' + esc(c.n + ' 수업') + '"><div class="lbox-head">' +
-        '<span class="lbox-title">' + esc(c.n) + '</span><a class="lbox-start" href="' + esc(start) + '">수업 순서와 자료 보기</a></div>' +
-        '<details class="lbox-fold"><summary>' + name + ' · 작업표와 수업 ' + c.l.length + '개</summary>' +
-        '<a class="lbox-plan" href="' + esc(c.plan) + '">' + (c.o ? '작업표' : '17주 작업표') + '</a><ol class="lbox-list">' +
-        c.l.map(function (it) {
-          return '<li><a href="' + esc(withWeek(it.u, it.wk)) + '"><span class="lbox-w">' + esc(it.w) + '</span><span class="lbox-c">' +
-            esc(it.c) + '</span><span class="lbox-t">' + esc(it.t) + '</span></a></li>';
-        }).join('') + '</ol></details></div>';
-    }).join('');
-  }
-
-  function homeStart(data, path) {
-    var m = homePath(path).match(/^\/([^\/]+)\/$/);
-    if (!m) return;
-    var repo = m[1];
-    var slugs = Object.keys(data.courses).filter(function (s) {
-      return data.courses[s].l.some(function (it) { return it.p.split('/')[1] === repo; });
-    });
-    if (!slugs.length) return;
-    var pages = {};
-    slugs.forEach(function (s) { data.courses[s].l.forEach(function (it) { pages[homePath(it.p.split('#')[0])] = 1; }); });
-    var here = homePath(decodeURIComponent(location.pathname));
-    function isOld(a) {
-      if (a.closest('.lbox,.lnav,.slide-related,.slide-activity-nav,#bp-sheet .sheet-related')) return false;
-      try {
-        var u = new URL(a.getAttribute('href'), location.href), p = homePath(decodeURIComponent(u.pathname));
-        if (u.host !== location.host && u.hostname !== 'hongyul67-cpu.github.io') return false;
-        if (p === here) return false;                                  // 같은 화면 안의 #이동은 그대로
-        if (pages[p] && (a.closest('.card,.tile,.grid,.cards,[class*="card-"],[class*="-card"]') || a.querySelector('img,svg,h2,h3,h4,strong'))) return false;
-        return !!pages[p] || /\/links-master\/semester\//.test(p) || /grade-practical\.html$/.test(p);
-      } catch (e) { return false; }
-    }
-    function onlyLessons(el) {         // 이 감싸개 안이 수업 링크뿐인가(다른 링크·입력·큰 글이 있으면 멈춤)
-      if (el.querySelector('input,select,textarea,button,form,canvas,video,iframe,h1,.lbox,.lnav')) return false;
-      var links = el.querySelectorAll('a[href]'), text = el.textContent.length, k;
-      for (k = 0; k < links.length; k++) { if (!isOld(links[k])) return false; text -= links[k].textContent.length; }
-      return text < 240;
-    }
-    function sweep() {
-      var first = null;
-      document.querySelectorAll('a[href]').forEach(function (a) {
-        if (a.hasAttribute(OLD) || a.closest('[' + OLD + ']') || !isOld(a)) return;
-        var el = a, up;
-        for (var k = 0; k < 6; k++) {
-          up = el.parentElement;
-          if (!up || /^(BODY|HTML|MAIN|HEADER)$/.test(up.tagName) || !onlyLessons(up)) break;
-          el = up;
-        }
-        hide(el);
-        /* 이 묶음을 부르던 제목(「수업 및 파일 과제」 같은 h2~h4)도 아래가 모두 감춰졌으면 감춘다 */
-        var h = el.previousElementSibling;
-        while (h && h.hasAttribute(OLD)) h = h.previousElementSibling;
-        if (h && /^H[2-4]$/.test(h.tagName) && !h.hasAttribute(OLD)) {
-          var s = h.nextElementSibling, all = true;
-          for (; s && !/^H[1-4]$/.test(s.tagName); s = s.nextElementSibling) if (!s.hasAttribute(OLD) && !s.classList.contains('lbox')) all = false;
-          if (all) hide(h);
-        }
-        if (!first) first = el;
-      });
-      return first;
-    }
-    function place() {
-      if (location.hash && location.hash !== '#home' && location.hash !== '#') {       // 한 화면 홈의 #learn·#game 화면에는 두지 않는다
-        document.querySelectorAll('.lbox').forEach(function (b) { b.remove(); });
-        return;
-      }
-      sweep();
-      if (document.querySelector('.lbox')) return;
-      var wrap = document.createElement('div');
-      wrap.innerHTML = boxHtml(slugs, data);
-      passRc(wrap);
-      // 잠금창 안의 제목을 기준으로 삼지 않는다. 로그인 뒤 드러날 홈 본문 안에 놓는다.
-      var main = document.querySelector('#home:not(a):not(button):not(input), main, #app, .wrap') || document.body;
-      if (main.closest('#lock,#gimLock,dialog,form,nav') || !/^(MAIN|ARTICLE|SECTION|DIV|BODY)$/.test(main.tagName)) main = document.body;
-      var footer = Array.prototype.find.call(main.children, function (el) {return el.tagName === 'FOOTER';});
-      while (wrap.firstChild) main.insertBefore(wrap.firstChild, footer || null);
-    }
-    addStyle();
-    place();
-    /* 화면을 스크립트로 다시 그리는 홈(한 화면 홈)도 따라간다 */
-    var busy = false;
-    new MutationObserver(function () {
-      if (busy) return;
-      busy = true;
-      setTimeout(function () { place(); busy = false; }, 250);
-    }).observe(document.body, {childList: true, subtree: true});
-    window.addEventListener('hashchange', place);
+  // 예전 자동화 시험지(캐시 포함)의 수업표도 시험 화면에 남기지 않는다.
+  function cleanHome() {
+    var old = document.getElementById('automation-week');
+    if (old && old.classList.contains('lbox')) old.remove();
+    hideGrading();
   }
 
   /* 과목 홈을 #game·#exam 같은 주소로 열면 같은 이름의 탭(data-view·data-go·data-tab)을 눌러 그 화면을 연다.
@@ -422,7 +301,7 @@
     if (!data || document.querySelector('.lnav')) return;
     var path = pageHint || decodeURIComponent(location.pathname);
     var hit = find(data, path.split('#')[0], pageHint && pageHint.indexOf('#') >= 0 ? pageHint.slice(pageHint.indexOf('#')) : location.hash);
-    if (/^\/[^\/]+\/(index\.html)?$/.test(path.split('#')[0])) homeStart(data, path.split('#')[0]);   // 과목 홈(홈이 곧 수업인 곳 포함)
+    if (/^\/[^\/]+\/(index\.html)?$/.test(path.split('#')[0])) cleanHome();   // 과목 홈(홈이 곧 수업인 곳 포함)
     if (!pageHint && /^\/[^\/]+\/(index\.html)?$/.test(location.pathname)) {
       openHomeView(3);
       window.addEventListener('hashchange', function () { openHomeView(0); });
@@ -444,9 +323,10 @@
     });
   }
 
-  window.LessonNav = {find: find, start: start, base: base, boxHtml: boxHtml};
+  window.LessonNav = {find: find, start: start, base: base};
 
   function boot() {
+    if (document.getElementById('automation-week')) cleanHome();
     if (document.getElementById('slides') && !document.querySelector('script[data-module-order]')) {
       var order = document.createElement('script');
       order.src = base + 'module-slide-order.js'; order.dataset.moduleOrder = '1';

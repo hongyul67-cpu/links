@@ -126,6 +126,8 @@
       if(study && index===study[1] && (study[0]!=='railway-transfer'||page.title.includes('모래역'))){
         const visual=link('그림 수업 · 응용 PC와 A4 ↗','https://hongyul67-cpu.github.io/links-master/semester/'+study[0]+'.html#class-plus');
         visual.target='_blank';visual.rel='noopener noreferrer';visual.className='visual-lesson-link';actions.append(visual);
+        const levels=link('조건 바꿔 실습 ↗','https://hongyul67-cpu.github.io/links-master/semester/'+study[0]+'.html#level-lab');
+        levels.target='_blank';levels.rel='noopener noreferrer';levels.className='module-level-link';actions.append(levels);
       }
       row.append(el('strong',page.title),actions); list.append(row);
     }
