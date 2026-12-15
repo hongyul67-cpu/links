@@ -325,7 +325,56 @@
 
   window.LessonNav = {find: find, start: start, base: base};
 
+  // 기존 자료만 정리한다. 수업 단원 카드와 학생 활동지의 위치는 유지한다.
+  function tidyHandouts() {
+    if (!/^\/(mechanical-drawing-symbols|material-symbol-master|weld-symbol-master|sequence-master|machine-element-master|machining-master|comhwal|comhwal-excel|comhwal-access|job-life-master)\/(index\.html)?$/.test(location.pathname)) return;
+    function move() {
+      document.querySelectorAll('details:not([data-lesson-reference])').forEach(function (box) {
+        var label = box.querySelector('summary');
+        if (!label || !/주차별|인쇄 자료와 연계 수업/.test(label.textContent) ||
+            box.closest('dialog,#bp,#bp-sheet,#slides,#worksheet,#assignment')) return;
+        box.dataset.lessonReference='1';
+        box.style.padding='6px 10px'; box.style.margin='16px 0 8px';
+        label.style.padding='6px 0';
+        label.style.lineHeight='1.55';
+        label.style.overflowWrap='anywhere';
+        label.textContent=box.id==='coursePapers'?'실습 파일과 유인물':'유인물과 보충 자료';
+        var host=box.parentElement;
+        if(!host || host.tagName==='BODY' || host.tagName==='HEADER')return;
+        if(location.pathname.indexOf('/machining-master/')===0){
+          // 긴 교재에서는 전체 본문 아래로 밀지 않고 기존 탭의 마지막에 자료를 접어 둔다.
+          var tabs=host.querySelector('.tabs');
+          if(tabs){
+            box.style.flexBasis='100%';box.style.margin='0';box.style.padding='0 8px';
+            box.style.background='transparent';box.style.border='none';
+            label.style.fontSize='14px';
+            function sync(){
+              var learn=tabs.querySelector('[data-view="learn"]');
+              box.hidden=!!learn && !learn.classList.contains('on');
+              if(box.hidden)box.open=false;
+            }
+            sync();
+            new MutationObserver(sync).observe(tabs,{attributes:true,attributeFilter:['class'],subtree:true});
+          }
+          return;
+        }
+        var footer=Array.prototype.find.call(host.children,function(node){return node.tagName==='FOOTER';});
+        host.insertBefore(box,footer || null);
+      });
+    }
+    var pending;
+    move();
+    new MutationObserver(function(records) {
+      if(pending)return;
+      if(!records.some(function(r){return Array.prototype.some.call(r.addedNodes,function(n){
+        return n.nodeType===1 && (n.matches('details')||n.querySelector('details'));
+      });}))return;
+      pending=setTimeout(function(){pending=null;move();},60);
+    }).observe(document.body,{childList:true,subtree:true});
+  }
+
   function boot() {
+    tidyHandouts();
     if (document.getElementById('automation-week')) cleanHome();
     if (document.getElementById('slides') && !document.querySelector('script[data-module-order]')) {
       var order = document.createElement('script');
