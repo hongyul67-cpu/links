@@ -410,15 +410,19 @@
     '@media (max-width:640px){',
     '  #bp-bar{gap:5px;padding:7px 9px calc(7px + env(safe-area-inset-bottom))}',
     '  #bp-bar button{min-height:44px;min-width:44px;padding:0 9px;font-size:13px}',
-    /* 좁은 폭에서는 #bp-nav 도 줄어들 수 있어야 한다.
-       줄어드는 몫은 [다음] 단추 하나가 받는다(overflow:hidden + 말줄임이 걸려 있다).
-       나머지 단추는 flex-shrink:0 이라 제 크기를 지키므로 칸 밖으로 삐져나오지 않는다.
-       이걸 안 하면 [다음] 글자가 「💭 발문」처럼 길어질 때 폭이 모자라
-       [▶] 가 오른쪽 [⋯] 를 11px 파고들었다. */
-    '  #bp-nav{width:auto;flex:1 1 auto;min-width:0}',
-    '  #bp-bar button.big{flex:1 1 auto;min-width:56px;max-width:none}',
+    /* 제목과 수업 도구를 두 줄로 분리한다. 좁은 폰에서도 복습 버튼의 문구를 끝까지 보인다. */
+    '  #bp-head{padding:7px 12px;flex-wrap:wrap;gap:6px 10px}',
+    '  #bp-head>div:first-child{flex:1 1 100%!important;overflow-wrap:anywhere;word-break:keep-all}',
+    '  #bp-head #bp-u{line-height:1.35}',
+    '  #bp-head #bp-t{font-size:clamp(16px,4.6vw,21px);line-height:1.3}',
+    '  #bp-head #bp-i{margin-left:auto}',
+    '  #bp #bp-head #bp-order-head,#bp #bp-head #bp-sheet-button{min-height:34px;padding:5px 10px;font-size:13px!important;line-height:1.25}',
+    '  #bp-bar{padding-inline:5px;gap:4px}',
+    '  #bp-tools:empty{display:none}',
+    '  #bp-nav{width:auto;flex:1 1 auto;min-width:0;gap:4px}',
+    '  #bp-bar button.big{flex:1 1 auto;min-width:clamp(60px,calc(100vw - 232px),98px);max-width:none;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-overflow:clip;line-height:1.22;padding:3px 4px}',
+    '  #bp-bar #bp-exit{padding-inline:5px}',
     '  .bp-opts{grid-template-columns:1fr}',
-    '  #bp-head{padding:7px 12px}',
     /* 폰 폭에서는 보기 4개가 한 줄씩 쌓여 세로가 길어진다.
        다 연 상태(compact)에서 한 화면에 담기도록 더 조인다. */
     '  #bp-in{gap:7px}',
