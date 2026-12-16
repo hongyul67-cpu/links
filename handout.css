@@ -107,3 +107,17 @@
   .hd-page:last-of-type { break-after: auto; }
   .hd-ex, .hd-link, .hd th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* 인쇄와 현재 수업을 앞에 두고 주차별 편성표는 보조 자료로 둔다. */
+@media screen {
+  .hd-bar a[href*="/semester/"] { order: 2; font-weight: 500; background: #fff; color: #3f5066; }
+  .hd-bar a[href*="#slides"] { order: -2; }
+  .hd-bar button { order: -1; }
+}
+@media screen {
+  .hd-bar { position: static; justify-content: flex-start; justify-content: safe center; flex-wrap: nowrap; gap: 6px; reading-flow: flex-visual;
+    padding: 6px 10px; max-width: 100%; overflow-x: auto; scroll-padding-inline: 10px;
+    scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .hd-bar > * { flex: 0 0 auto; }
+  .hd-bar a, .hd-bar button { font-size: 14px; padding-inline: 12px; white-space: nowrap; }
+}
