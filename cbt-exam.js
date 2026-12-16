@@ -571,6 +571,16 @@
     if (p.by === 'subjectAvg' && ks.length) avg = Math.round(ks.reduce(function (t, k) { return t + by[k].score; }, 0) / ks.length);
     var pass = (avg != null ? avg : score) >= (p.score == null ? 60 : p.score);
     if (p.subjectMin != null) ks.forEach(function (k) { if (by[k].score < p.subjectMin) pass = false; });
+    // 총 정답률로 판단하는 시험은 표시 반올림과 합격 판정을 구분한다.
+    if (p.exactTotal && p.by !== 'subjectAvg' && total) {
+      pass = 100 * correct >= (p.score == null ? 60 : p.score) * total;
+      score = Math.round(10000 * correct / total) / 100;
+      ks.forEach(function (k) {
+        var b = by[k];
+        b.score = Math.round(10000 * b.correct / b.total) / 100;
+        if (p.subjectMin != null && 100 * b.correct < p.subjectMin * b.total) pass = false;
+      });
+    }
     // 과목별 응시 수가 달라도 반올림 전 비율로 판정하고 표시에만 소수 둘째 자리까지 쓴다.
     if (p.by === 'subjectAvg' && p.exactAverage && ks.length) {
       var n = 0, d = 1, low = false;
