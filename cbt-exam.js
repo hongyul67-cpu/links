@@ -175,7 +175,7 @@
     '.cx-ro li.ans{background:#e6f6ea;font-weight:700}' +
     '.cx-ro li.mine{background:#ffe8e8}' +
     '.cx-ro li .cx-tag{font-size:11.5px;font-weight:800;margin-left:6px}' +
-    '.cx-ex{margin-top:6px;background:#f7f9fc;border-left:3px solid #7a93b8;padding:8px 10px;border-radius:0 8px 8px 0;font-size:.95em}' +
+    '.cx-ex{overflow-wrap:anywhere;margin-top:6px;background:#f7f9fc;border-left:3px solid #7a93b8;padding:8px 10px;border-radius:0 8px 8px 0;font-size:.95em}' +
     '.cx-tool:empty{display:none}' +
     /* 문제 HTML 기본 꾸밈(도구들이 함께 쓰는 것) */
     '.cx-root .bogi{border:1px solid #9aa6b5;border-radius:6px;padding:8px 10px;margin:8px 0;background:#fafbfc;font-weight:500}' +
