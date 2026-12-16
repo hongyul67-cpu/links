@@ -85,7 +85,49 @@
       .replace(/\?에서 원자료를 짚고/g,'? 원자료를 짚고')
       .replace(/([?!.])의 첫 단서를 찾고 짝에게 말한다\./g,'$1 근거가 되는 부분을 찾아 짝에게 설명한다.');
   }
-  for(const [time,name,action] of cfg.flow)steps.append(create('li',time+'분 · '+name+' — '+guideText(action)));
+  // 표에서 뽑은 문자열이 붙어 있는 예전 진행표는 원래 예제의 행과 열을 사용한다.
+  const guideStyle=create('style');
+  guideStyle.textContent='#guide .guide-example{margin:.5em 0 .9em;min-width:0;max-width:100%;overflow-wrap:anywhere;font-weight:400;line-height:1.55;background:#fff;color:#173c47}'+
+    '#guide .guide-example h2{font-size:1em;line-height:1.55;margin:.1em 0 .5em}'+
+    '#guide .guide-table{max-width:100%;overflow-x:auto;margin:.4em 0}'+
+    '#guide .guide-table table{border-collapse:collapse;width:100%;table-layout:auto;font-size:.94em}'+
+    '#guide .guide-table th{background:#e2f1ef;color:#143e42}'+
+    '#guide .guide-table td,#guide .guide-table th{padding:.35em .48em;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}'+
+    '@media(max-width:620px){#guide .timing{padding-inline-start:1.25em}#guide .guide-example{padding:.4em}#guide .guide-table col{width:auto!important}#guide .guide-table td,#guide .guide-table th{max-width:15em;min-width:3.6em}}';
+  document.head.append(guideStyle);
+  for(const [index,[time,name,action]] of cfg.flow.entries()){
+    const label=time+'분 · '+name+' — ';
+    const step=create('li');
+    if(index===4 && cfg.demoLine && action.endsWith(cfg.demoLine) && example.querySelector('table')){
+      const prefix=action.slice(0,-cfg.demoLine.length).trim();
+      const sample=cleanClone(example);
+      sample.classList.add('guide-example');
+      const heading=sample.querySelector('h2');
+      const compact=value=>value.replace(/\s+/g,'');
+      const title=heading && compact(heading.textContent);
+      const named=title && compact(prefix).includes(title);
+      const bare=/^(?:풀이 )?예제\s*[—·-]?$/.test(prefix);
+      const intro=bare || !prefix || (named && /[—·-]$/.test(prefix))
+        ? '아래 예제로 시범을 한 번 보입니다. 먼저 조건을 짚고 풀이와 결과를 설명합니다.'
+        : guideText(prefix.replace(/\s*[—·-]$/, ''));
+      if(named && compact(intro).includes(title))heading.remove();
+      step.append(create('span',label+intro));
+      for(const table of sample.querySelectorAll('table')){
+        const wrap=create('div');
+        wrap.className='guide-table';
+        wrap.tabIndex=0;
+        wrap.setAttribute('role','region');
+        wrap.setAttribute('aria-label','교사 시범 표');
+        table.before(wrap);
+        wrap.append(table);
+      }
+      step.append(sample);
+    }else{
+      const text=guideText(action).replace(/의 첫 단서를 찾고 짝에게 말한다\.$/,' — 판단에 쓴 값이나 표시를 하나 짚고 선택한 이유를 짝에게 설명합니다.');
+      step.textContent=label+text;
+    }
+    steps.append(step);
+  }
   if(cfg.courseOrder) guide.append(create('p','단원 순서 · '+cfg.courseOrder));
   guide.append(steps);
   const openGuide=()=>{ guide.open=true; };
