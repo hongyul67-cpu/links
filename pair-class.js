@@ -26,14 +26,40 @@
   function section(id, title) {
     const s=create('section');s.id=id;if(title)s.append(create('h2',title));return s;
   }
+  // 화면·시범·인쇄용 복사본의 무늬와 화살표가 숨겨진 다른 그림을 가리키지 않게 한다.
+  let svgInstance=0;
+  function isolateDrawing(root) {
+    const drawings=root.matches('svg')?[root]:root.querySelectorAll('svg');
+    for (const drawing of drawings) {
+      const ids=new Map();
+      const prefix='pc-drawing-'+(++svgInstance)+'-';
+      for (const target of drawing.querySelectorAll('defs [id],pattern[id],marker[id],clipPath[id],mask[id],linearGradient[id],radialGradient[id],symbol[id]')) {
+        const id=target.id;
+        ids.set(id,prefix+id);
+        target.id=prefix+id;
+      }
+      if (!ids.size)continue;
+      for (const node of [drawing,...drawing.querySelectorAll('*')]) {
+        for (const attr of node.attributes) {
+          if (!attr.value.includes('#'))continue;
+          if (attr.localName==='href' && attr.value.startsWith('#') && ids.has(attr.value.slice(1))) {
+            attr.value='#'+ids.get(attr.value.slice(1));
+          } else if (attr.value.includes('url(')) {
+            attr.value=attr.value.replace(/url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/g,(src,key)=>ids.has(key)?'url(#'+ids.get(key)+')':src);
+          }
+        }
+      }
+    }
+    return root;
+  }
   function question(index) {
-    const n=questions[index].cloneNode(true);
+    const n=isolateDrawing(questions[index].cloneNode(true));
     n.querySelectorAll('h2 .hd-kind,.hd-lines,.hd-n').forEach(x=>x.remove());
     if(n.querySelector('h2')) n.querySelector('h2').textContent=cfg.prompts[index];
     return n;
   }
   function cleanClone(n) {
-    const o=n.cloneNode(true);
+    const o=isolateDrawing(n.cloneNode(true));
     o.querySelectorAll('.hd-n,.hd-kind').forEach(x=>x.remove());
     return o;
   }
