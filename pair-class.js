@@ -93,7 +93,7 @@
     '#guide .guide-table table{border-collapse:collapse;width:100%;table-layout:auto;font-size:.94em}'+
     '#guide .guide-table th{background:#e2f1ef;color:#143e42}'+
     '#guide .guide-table td,#guide .guide-table th{padding:.35em .48em;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}'+
-    '@media(max-width:620px){#guide .timing{padding-inline-start:1.25em}#guide .guide-example{padding:.4em}#guide .guide-table col{width:auto!important}#guide .guide-table td,#guide .guide-table th{max-width:15em;min-width:3.6em}}';
+    '@media(max-width:620px){#guide .timing{padding-inline-start:1.25em}#guide .guide-example{padding:.4em}#guide .guide-table table[style*="width"]{width:100%!important}#guide .guide-table col{width:auto!important}#guide .guide-table td,#guide .guide-table th{max-width:15em;min-width:3.6em}}';
   document.head.append(guideStyle);
   for(const [index,[time,name,action]] of cfg.flow.entries()){
     const label=time+'분 · '+name+' — ';
