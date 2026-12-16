@@ -571,6 +571,20 @@
     if (p.by === 'subjectAvg' && ks.length) avg = Math.round(ks.reduce(function (t, k) { return t + by[k].score; }, 0) / ks.length);
     var pass = (avg != null ? avg : score) >= (p.score == null ? 60 : p.score);
     if (p.subjectMin != null) ks.forEach(function (k) { if (by[k].score < p.subjectMin) pass = false; });
+    // 과목별 응시 수가 달라도 반올림 전 비율로 판정하고 표시에만 소수 둘째 자리까지 쓴다.
+    if (p.by === 'subjectAvg' && p.exactAverage && ks.length) {
+      var n = 0, d = 1, low = false;
+      ks.forEach(function (k) {
+        var b = by[k];
+        n = n * b.total + b.correct * d;
+        d *= b.total;
+        b.score = Math.round(10000 * b.correct / b.total) / 100;
+        if (p.subjectMin != null && 100 * b.correct < p.subjectMin * b.total) low = true;
+      });
+      d *= ks.length;
+      avg = score = Math.round(10000 * n / d) / 100;
+      pass = !low && 100 * n >= (p.score == null ? 60 : p.score) * d;
+    }
     return { answers: S.ans.slice(), correct: correct, total: total, score: score, pass: pass, avg: avg,
              sec: Math.round((Math.min(Date.now(), S.deadline || Infinity) - S.t0) / 1000), bySubject: by, items: S.items,
              peeked: (S.peek || []).map(function (v, j) { return v ? j : -1; }).filter(function (j) { return j >= 0; }) };
