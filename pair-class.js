@@ -50,11 +50,16 @@
   const path=location.pathname.split('/').pop();
   nav.append(link('진행표','#guide'),link('설명·복습','#lesson'),link('교사 시범·짝 실습','#practice'),link('같은 사례 활동지',path+'?paper=1'));
   if(!assessment)header.append(nav);main.append(header);
-  const guide=create('details');guide.id='guide';guide.open=true;guide.append(create('summary','교사 진행표'));
+  const guide=create('details');guide.id='guide';guide.open=location.hash==='#guide';guide.append(create('summary','교사 진행표'));
   const steps=create('ol');steps.className='timing';
   for(const [time,name,action] of cfg.flow)steps.append(create('li',time+'분 · '+name+' — '+action));
   if(cfg.courseOrder) guide.append(create('p','단원 순서 · '+cfg.courseOrder));
   guide.append(steps);
+  const openGuide=()=>{ guide.open=true; };
+  nav.querySelector('a[href="#guide"]').addEventListener('click',openGuide);
+  window.addEventListener('hashchange',()=>{
+    if(location.hash==='#guide')openGuide();
+  });
   const lesson=section('lesson',(cfg.unit==='차시'?'활동 1 · ':'1교시 · ')+cfg.slideName);
   lesson.append(create('p',cfg.opening));
   if(cfg.intro){const intro=create('div');intro.innerHTML=cfg.intro;lesson.append(intro);}
