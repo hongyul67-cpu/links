@@ -15,7 +15,7 @@ const root=document.documentElement;
 const css=document.createElement('link');
 css.rel='stylesheet';css.href='/links/play-studio.css?v=1217b';document.head.append(css);
 const picture=document.createElement('script');
-picture.src='/links-master/game-art.js?v=1217a';
+picture.src='/links-master/game-art.js?v=1217c';
 const banner=document.createElement('div');
 banner.id='lesson-game-strip';
 const text=document.createElement('span'),title=document.createElement('strong'),area=document.createElement('small');
