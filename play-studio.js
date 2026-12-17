@@ -13,7 +13,7 @@ const expected=new URL('/'+dir+'/'+item[1],location.origin);
 if(expected.pathname!==location.pathname||expected.searchParams.get('tool')!==new URLSearchParams(location.search).get('tool'))return;
 const root=document.documentElement;
 const css=document.createElement('link');
-css.rel='stylesheet';css.href='/links/play-studio.css?v=1217a';document.head.append(css);
+css.rel='stylesheet';css.href='/links/play-studio.css?v=1217b';document.head.append(css);
 const picture=document.createElement('script');
 picture.src='/links-master/game-art.js?v=1217a';
 const banner=document.createElement('div');

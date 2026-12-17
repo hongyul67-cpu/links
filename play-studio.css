@@ -41,8 +41,8 @@ html[data-play-light] :is(.oslot,.chunk,.slot){border-radius:10px}
 html[data-play-light] :is(.oslot.next,.chip.on){border-color:var(--ps-accent)}
 html[data-play-light] .oslot.next{background:var(--ps-pale)}
 html[data-play-light] :is(.tabs,.hudrow){gap:6px}
-html[data-play-light] :is(.tabs button,.tab,.nbtn){box-shadow:none;min-height:38px}
-html[data-play-light] :is(.tabs button,.tab,.nbtn).on{background:var(--ps-accent);border-color:var(--ps-accent);color:white}
+html[data-play-light] :is(.tabs button,button.tab,button.nbtn){box-shadow:none;min-height:38px}
+html[data-play-light] :is(.tabs button,button.tab,button.nbtn).on{background:var(--ps-accent);border-color:var(--ps-accent);color:white}
 html[data-play-light] :is(.feedback,.explain,.reason,.why,.resultBox,.hintbox){border-radius:12px;line-height:1.6}
 html[data-play-light] :is(.btn.secondary,.btn.ghost,button.back){box-shadow:none;border-radius:11px}
 html[data-play-light] :is(.btn.secondary,.btn.ghost):not(:disabled){border-color:var(--ps-edge)}
