@@ -206,3 +206,14 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
+
+/* 게임 탭에서 온 링크에만 과목 메뉴 안내를 추가한다. */
+;(function(){
+  if(location.hostname!=='hongyul67-cpu.github.io' ||
+     !/^p[1-9]\d{0,2}$/.test(new URLSearchParams(location.search).get('hubPlay')))return;
+  if(document.getElementById('hub-game-route'))return;
+  var el=document.createElement('script');
+  el.id='hub-game-route';
+  el.src='/links/subject-games.js?v=1217g1';
+  document.head.appendChild(el);
+})();
