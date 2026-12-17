@@ -213,6 +213,9 @@
      !/^p[1-9]\d{0,2}$/.test(new URLSearchParams(location.search).get('hubPlay')))return;
   if(document.getElementById('hub-game-route'))return;
   var el=document.createElement('script');
+  var view=document.createElement('script');
+  view.src='/links/play-studio.js?v=1217a';
+  document.head.appendChild(view);
   el.id='hub-game-route';
   el.src='/links/subject-games.js?v=1217g1';
   document.head.appendChild(el);

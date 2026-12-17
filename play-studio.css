@@ -1,0 +1,90 @@
+/* 게임 탭에서 연 수업의 문제·계기판·선택 상태. 인쇄물과 개별 채점 표시는 원본을 유지한다. */
+@media screen {
+html[data-play-tone] {
+ --ps-accent:#13776d;--ps-pale:#e1f5f1;--ps-bright:#5ce8c2;--ps-edge:#b8dcd7;
+ --ps-ink:#122940;--ps-dim:#4c6279;--ps-line:#d7e2ed;
+}
+html[data-play-tone="1"]{--ps-accent:#215eae;--ps-pale:#e9f2ff;--ps-bright:#90c8ff;--ps-edge:#bed5f8}
+html[data-play-tone="2"]{--ps-accent:#9c5114;--ps-pale:#fff1df;--ps-bright:#ffca80;--ps-edge:#f0d2ae}
+html[data-play-tone="3"]{--ps-accent:#6844b2;--ps-pale:#f1ecff;--ps-bright:#c9adff;--ps-edge:#d5c8f4}
+#lesson-game-strip{display:flex;align-items:center;box-sizing:border-box;gap:12px;min-height:60px;padding:7px max(14px,calc((100% - 1020px) / 2));margin:0 auto;background:#101e32;color:#e9f4ff;border-bottom:1px solid #334961;text-align:left;font:600 16px/1.35 "Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em;position:relative;isolation:isolate;overflow-wrap:anywhere;word-break:keep-all}
+#lesson-game-strip>svg{flex:none;width:103px;height:44px;max-width:26%;margin:0;display:block;stroke:none;filter:none;box-shadow:none;border-radius:8px}
+#lesson-game-strip>span{min-width:0;flex:1}
+#lesson-game-strip strong{display:block;font-size:16px;color:white}
+#lesson-game-strip small{display:block;color:var(--ps-bright);font-size:12px;line-height:1.45;margin:0}
+#lesson-game-strip button{flex:none;width:auto;min-width:56px;min-height:40px;border:1px solid #46607a;background:#223650;color:#edf7ff;padding:6px 10px;font:700 13px/1.4 system-ui,sans-serif;box-shadow:none;border-radius:10px}
+#lesson-game-strip button[aria-pressed=true]{background:var(--ps-bright);color:#11263a}
+html[data-play-tone] body{font-family:'Pretendard','Malgun Gothic',system-ui,sans-serif}
+html[data-play-tone][data-play-light] body{background:linear-gradient(180deg,var(--ps-pale),#f4f7fc 310px) fixed;color:var(--ps-ink)}
+html[data-play-tone]:not([data-play-extras]) :is([data-mission-entry],#bb-btn,#ck-btn,#rb-btn,#rk-badge,.tr-btn.cm-chrome,#fxSnd,.lnav,#weeklyPapers){display:none!important}
+html[data-play-tone] :is(.card,.qbox,.panel,.gm-intro,.lcard,.gwrap,.oxwrap,.game-box,.match-board,.face,.toolCard,.ar-card){
+ border-radius:18px;box-shadow:0 6px 22px #1837520a,0 1px 4px #19345308}
+html[data-play-light] :is(.qbox,.paperwrap,.lcard,.gm-intro,.game-box,.oxwrap,.card:not(.good,.bad,.on,.active,.right,.wrong),.panel:not(.on,.show)){border-color:var(--ps-line)}
+html[data-play-light] :is(.qtext,.prompt,.gq,.gm-task,.q,.section-title){line-height:1.55;font-weight:750;letter-spacing:-.025em}
+html[data-play-light] :is(.fx-hud,.qhud,.gamehud,.match-hud,.scorebar){gap:7px;border-radius:14px;border-color:var(--ps-line)}
+html[data-play-light] :is(.fx-hud,.qhud,.gamehud,.hud) :is(.hbox,.hudbox):not(.on,.hot,.active){
+ background:linear-gradient(150deg,#152940,#213c57);border:1px solid #2d4961;border-radius:13px;color:#d4e4f7;box-shadow:0 4px 10px #122a4210}
+html[data-play-light] :is(.fx-hud,.qhud,.gamehud,.hud) :is(.hbox,.hudbox) :is(b,strong,.hv,.val,.num,.v){color:var(--ps-bright);font-variant-numeric:tabular-nums}
+html[data-play-light] :is(.fx-hud,.qhud,.gamehud,.hud) :is(.hbox,.hudbox) :is(small,.hl,.lbl,.label,.l){color:#e1edff}
+html[data-play-tone] :is(button,select,input):focus-visible{outline:3px solid #f4ae4b;outline-offset:3px}
+html[data-play-tone] :is(button,.mtile,.slot,.oslot,.toolCard){touch-action:manipulation}
+html[data-play-light] :is(button.choice,button.choice-btn,button.opt,button.ochip,button.mitem,.mtile,button.chip,.toolCard,button.btn,button.mode,.btnrow button,.answer-btn){
+ border-radius:12px;letter-spacing:-.015em;line-height:1.4;transition:border-color .13s ease,box-shadow .13s ease,background-color .13s ease}
+html[data-play-light] :is(button[class="choice"],button[class="choice-btn"],button[class="opt"],button[class="ochip"],button[class="mitem"],button[class="chip"]):not(:disabled,[aria-pressed=true]){
+ color:var(--ps-ink);background:white;border:1px solid #c6d6e6;border-bottom-width:2px;box-shadow:0 2px 5px #18375206;min-height:46px}
+html[data-play-light] :is(.choice,.choice-btn,.opt,.ochip,.mitem,.chip,.mtile):is(.selected,.sel,.picked):not(.ok,.bad,.right,.wrong,.correct,.incorrect,.good,.hit,.miss):not(:disabled){
+ outline:2px solid var(--ps-accent);outline-offset:-2px}
+html[data-play-light] :is(.btn-primary,.btn.primary):not(:disabled){background:var(--ps-accent);border-color:var(--ps-accent);color:#fff;box-shadow:0 3px 9px #132f4718}
+html[data-play-light] :is(.paperwrap,.imgbox,.symq,.diagram){border-radius:14px;border-color:var(--ps-edge)}
+html[data-play-light] :is(.qnum,.crumb,.pill,.step-label,.gs-label):not(.on,.error,.hot){letter-spacing:.01em}
+html[data-play-light] :is(.oslot,.chunk,.slot){border-radius:10px}
+html[data-play-light] :is(.oslot.next,.chip.on){border-color:var(--ps-accent)}
+html[data-play-light] .oslot.next{background:var(--ps-pale)}
+html[data-play-light] :is(.tabs,.hudrow){gap:6px}
+html[data-play-light] :is(.tabs button,.tab,.nbtn){box-shadow:none;min-height:38px}
+html[data-play-light] :is(.tabs button,.tab,.nbtn).on{background:var(--ps-accent);border-color:var(--ps-accent);color:white}
+html[data-play-light] :is(.feedback,.explain,.reason,.why,.resultBox,.hintbox){border-radius:12px;line-height:1.6}
+html[data-play-light] :is(.btn.secondary,.btn.ghost,button.back){box-shadow:none;border-radius:11px}
+html[data-play-light] :is(.btn.secondary,.btn.ghost):not(:disabled){border-color:var(--ps-edge)}
+html[data-play-light] :is(.ar-root,.ar-card){font-family:inherit}
+html[data-play-light] :is(.ar-bar,.xpwrap){border-radius:12px}
+@media(hover:hover){
+html[data-play-light] :is(.choice,.opt,.ochip,.choice-btn,.mitem,.chip,.toolCard,.mtile):not(:disabled):hover{box-shadow:0 0 0 2px var(--ps-accent),0 5px 12px #152b4214}
+}
+@media(max-width:540px){
+ #lesson-game-strip{gap:8px;padding:6px 10px;min-height:55px}
+ #lesson-game-strip>svg{width:79px;height:35px}
+ #lesson-game-strip strong{font-size:14px}
+ #lesson-game-strip small{font-size:11.5px}
+ #lesson-game-strip button{min-width:48px;padding:6px 8px;font-size:12px}
+ html[data-play-tone] :is(.choice,.opt,.choice-btn,.mitem,.btn,.ochip,.card,.prompt){overflow-wrap:anywhere}
+ html[data-play-light] :is(.wrap>.subtitle,.wrap>.sub):not(.on){line-height:1.5}
+ html[data-play-tone] .qbox{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){html[data-play-tone] button{transition:none!important}}
+}
+@media print{#lesson-game-strip{display:none!important}}
+
+@media screen{
+ html[data-play-tone] #lesson-game-strip{max-width:1080px;margin:0 auto 10px;border-radius:14px;padding:8px 14px;box-shadow:0 5px 15px #12203510}
+ html[data-play-tone]:not([data-play-extras]) :is(.wrap>header:has(>h1):not(:has(button)),.wrap>.subtitle,.wrap>h1,.wrap>.lesson-links,.wrap>.eyebrow,.wrap>.kicker,.wrap>.subttl,.wrap>div:has(>#openBoard),.wrap>p.lesson-links){display:none!important}
+ html[data-play-tone]:not([data-play-extras]) .wrap:has(>.tabs)>:is(p.subtitle+.links,p.subtitle+div:not(.tabs):has(a),.lesson-links){display:none!important}
+ html[data-play-tone] :is(.wrap>.tabs,.wrap>header+.tabs){margin-top:2px}
+ html[data-play-tone] body>.wrap{padding-top:6px}
+ html[data-play-tone] #lesson-game-strip>svg.lesson-picture{height:auto}
+ @media(max-width:600px){
+  html[data-play-tone] #lesson-game-strip{border-radius:10px;padding:6px 10px;margin-bottom:7px}
+  html[data-play-tone] #lesson-game-strip:first-child{margin-top:0}
+ }
+}
+
+@media screen{
+ #lesson-game-strip button[hidden]{display:none!important}
+ html[data-play-course="drone-master"] .steps .step.on .lb{color:white}
+}
+@media screen and (max-width:570px){
+ html[data-play-course="drone-master"] .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:5px}
+ html[data-play-course="drone-master"] .steps .step{display:flex;align-items:center;justify-content:center;gap:3px;padding:6px 2px;min-width:0;min-height:41px}
+ html[data-play-course="drone-master"] .steps .step .ico{font-size:15px}
+ html[data-play-course="drone-master"] .steps .step .lb{font-size:12px;margin:0;word-break:keep-all}
+}
