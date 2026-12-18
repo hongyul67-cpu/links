@@ -171,6 +171,7 @@
     if (!visible(box) || !current().title) return false;
     document.head.append(style);
     launcher.onclick=openOrder;
+    launcher.trailCurrent = () => {const slide=current();return {title:slide.title,number:slide.number};};
     const heading=box.querySelector(':scope > h2');
     if (heading) heading.after(launcher); else box.before(launcher);
     const requested=Number(query.get('module-stage'));
@@ -194,4 +195,16 @@
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
+})();
+
+;(() => {
+  const load=()=>{
+    if(window.CourseTrail || document.querySelector('script[data-course-trail]'))return;
+    const script=document.createElement('script');
+    script.dataset.courseTrail='1';
+    script.src='/links-master/teach/trail/connect.js?v=1218k';
+    document.head.append(script);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});
+  else load();
 })();

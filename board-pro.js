@@ -1243,6 +1243,7 @@
   function render() {
     var inn = $('bp-in');
     $('bp-sheet-button').hidden = mode !== 'lesson';
+    $('bp-sheet-button').dataset.trailSlide = mode==='lesson' && deck[i] ? materialId(deck[i]) : '';
     if (mode === 'blank') {
       $('bp-u').textContent = ''; $('bp-t').textContent = '빈 칠판'; $('bp-i').textContent = '';
       inn.className = '';
@@ -1975,3 +1976,15 @@
 
   global.BoardPro = { open: open, close: close, menu: menu, print: printOpen, lastPrint: null };
 })(window);
+
+;(() => {
+  const load=()=>{
+    if(window.CourseTrail || document.querySelector('script[data-course-trail]'))return;
+    const script=document.createElement('script');
+    script.dataset.courseTrail='1';
+    script.src='/links-master/teach/trail/connect.js?v=1218k';
+    document.head.append(script);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});
+  else load();
+})();

@@ -390,3 +390,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+;(() => {
+  const load=()=>{
+    if(window.CourseTrail || document.querySelector('script[data-course-trail]'))return;
+    const script=document.createElement('script');
+    script.dataset.courseTrail='1';
+    script.src='/links-master/teach/trail/connect.js?v=1218k';
+    document.head.append(script);
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});
+  else load();
+})();
