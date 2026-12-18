@@ -114,6 +114,8 @@
       var before = d.rp, tBefore = tierOf(before);
       var gain = calcGain(score, d);
       d.rp = Math.max(0, Math.min(MAXRP, d.rp + gain));
+      // 0과 최고점 경계에서는 실제로 바뀐 RP만 기록하고 표시합니다.
+      gain = d.rp - before;
       d.streak = score >= 60 ? d.streak + 1 : 0;
       if (d.streak > d.bestStreak) d.bestStreak = d.streak;
       d.plays += 1;
@@ -166,7 +168,7 @@
                : res.promoted ? '<div class="rk-promo">⬆ <b>' + t.full + '</b> 승급!</div>'
                : res.demoted ? '<div class="rk-demo">⬇ ' + t.full + '로 내려갔습니다</div>' : '';
       return '<div class="rk-res" style="--rc:' + t.c + ';--rc2:' + t.c2 + '">' + head +
-        '<div class="rk-gain ' + (up ? 'up' : 'dn') + '">' + (up ? '+' : '') + res.gain + ' RP</div>' +
+        '<div class="rk-gain ' + (up ? 'up' : 'dn') + '">' + (res.gain > 0 ? '+' : '') + res.gain + ' RP' + (res.gain === 0 ? ' · 변동 없음' : '') + '</div>' +
         '<div class="rk-line">' + res.before + ' → <b>' + res.after + ' RP</b>' +
           (res.streak >= 2 ? ' · 🔥 ' + res.streak + '연승' : '') + '</div>' +
         this.card(this.get()) + '</div>';
